@@ -371,55 +371,90 @@ projectionBox.innerHTML = projectionItems.map(([name, total]) => {
   </div>
 
   <p class="small">Last updated: Sample data — not live.</p>
-</section><section>
+<section>
   <h2>Player vs. Opponent Matchup Analysis</h2>
-  <p>Illustrative sample data — not actual historical statistics.</p>
+  <p>Interactive educational sample — fictional statistics.</p>
 
   <div class="grid">
     <div style="background:#263b59;padding:15px;border-radius:10px">
       <h3>Matchup Selection</h3>
+
       <label>Player</label>
-      <select id="matchupPlayer">
-        <option>Sample Player</option>
-        <option>Sample Player 2</option>
+      <select id="matchupPlayer" onchange="updateMatchup()">
+        <option value="player1">Sample Player</option>
+        <option value="player2">Sample Player 2</option>
       </select>
 
       <label>Opponent</label>
-      <select id="matchupOpponent">
-        <option>Boston Celtics</option>
-        <option>New York Knicks</option>
-        <option>Milwaukee Bucks</option>
-        <option>Orlando Magic</option>
+      <select id="matchupOpponent" onchange="updateMatchup()">
+        <option value="celtics">Boston Celtics</option>
+        <option value="knicks">New York Knicks</option>
+        <option value="bucks">Milwaukee Bucks</option>
+        <option value="magic">Orlando Magic</option>
       </select>
     </div>
 
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Historical Performance</h3>
-      <p>Points: 26.4</p>
-      <p>Rebounds: 10.1</p>
-      <p>Assists: 5.2</p>
-      <p>Games analyzed: 5</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Home vs. Away</h3>
-      <p>Home points: 28.1</p>
-      <p>Away points: 24.7</p>
-      <p>Home rebounds: 10.5</p>
-      <p>Away rebounds: 9.6</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Opponent Analysis</h3>
-      <p>Defensive strength: Sample rating 8/10</p>
-      <p>Rebounding: Sample rating 7/10</p>
-      <p>Matchup difficulty: Illustrative only</p>
+    <div id="matchupResults" style="background:#263b59;padding:15px;border-radius:10px">
     </div>
   </div>
 
-  <p class="small">
-    These values are fictional examples and do not change when selections change.
-  </p>
+  <p class="small">All displayed statistics are fictional examples.</p>
 </section>
+
+<script>
+function updateMatchup() {
+  const player = document.getElementById("matchupPlayer").value;
+  const opponent = document.getElementById("matchupOpponent").value;
+
+  const players = {
+    player1: {
+      name: "Sample Player",
+      points: 26.4,
+      rebounds: 10.1,
+      assists: 5.2,
+      home: 28.1,
+      away: 24.7
+    },
+    player2: {
+      name: "Sample Player 2",
+      points: 21.3,
+      rebounds: 7.8,
+      assists: 6.1,
+      home: 22.8,
+      away: 19.8
+    }
+  };
+
+  const opponents = {
+    celtics: { name: "Boston Celtics", defense: 8, rebounding: 7 },
+    knicks: { name: "New York Knicks", defense: 7, rebounding: 9 },
+    bucks: { name: "Milwaukee Bucks", defense: 6, rebounding: 8 },
+    magic: { name: "Orlando Magic", defense: 9, rebounding: 8 }
+  };
+
+  const p = players[player];
+  const o = opponents[opponent];
+
+  document.getElementById("matchupResults").innerHTML = `
+    <h3>${p.name} vs. ${o.name}</h3>
+
+    <h4>Historical Performance</h4>
+    <p>Points: ${p.points}</p>
+    <p>Rebounds: ${p.rebounds}</p>
+    <p>Assists: ${p.assists}</p>
+
+    <h4>Home vs. Away</h4>
+    <p>Home points: ${p.home}</p>
+    <p>Away points: ${p.away}</p>
+    <p>Difference: ${(p.home - p.away).toFixed(1)}</p>
+
+    <h4>Opponent Profile</h4>
+    <p>Defensive rating: ${o.defense}/10</p>
+    <p>Rebounding rating: ${o.rebounding}/10</p>
+  `;
+}
+
+updateMatchup();
+</script>
 </body>
 </html>
