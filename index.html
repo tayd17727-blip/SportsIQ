@@ -189,13 +189,19 @@ async function searchPlayer(){
 }
 
 async function loadAnalysis(player){
+
+async function loadAnalysis(player){
   const section=document.getElementById("analysisSection");
   section.hidden=false;
 
+  // Clear previous player's information immediately
   document.getElementById("playerInfo").textContent=
     "Loading analysis for "+player.name+"...";
 
-  document.getElementById("games").textContent="Loading games...";
+  ["last5","last10","season","consistency","trends","games"]
+    .forEach(id=>{
+      document.getElementById(id).innerHTML="";
+    });
 
   try{
     const data=await getJSON(
@@ -213,17 +219,25 @@ async function loadAnalysis(player){
     renderStats("season",data.availableGameAverage);
     renderStats("consistency",data.consistency);
 
-    const trends={
+    renderStats("trends",{
       pts:data.recentTrend.points,
       reb:data.recentTrend.rebounds,
       ast:data.recentTrend.assists
-    };
-
-    renderStats("trends",trends);
+    });
 
     const logs=await getJSON(
       "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
     );
+
+    renderGames(logs.data || []);
+
+  }catch(error){
+    document.getElementById("playerInfo").textContent=
+      "Analysis error: "+error.message;
+    document.getElementById("games").textContent="";
+  }
+}
+
 
     renderGames(logs.data || []);
 
