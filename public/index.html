@@ -342,36 +342,108 @@ projectionBox.innerHTML = projectionItems.map(([name, total]) => {
       <strong>Above season average</strong>
     </div>
   </div>
-</section><section>
+<section>
   <h2>Injury & Availability Analysis</h2>
-  <p>Illustrative sample data — not a live injury report.</p>
+  <p>Educational sample data — not a live injury report.</p>
 
   <div class="grid">
     <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Player Status</h3>
-      <p>Player: Sample Player</p>
-      <p>Status: Questionable</p>
-      <p>Injury: Ankle</p>
-      <p>Expected availability: Unconfirmed</p>
+      <h3>Player Selection</h3>
+
+      <label>Player</label>
+      <select id="injuryPlayer" onchange="updateInjury()">
+        <option value="player1">Sample Player</option>
+        <option value="player2">Sample Player 2</option>
+        <option value="player3">Sample Player 3</option>
+      </select>
+
+      <label>Team</label>
+      <select id="injuryTeam" onchange="updateInjury()">
+        <option value="team1">Philadelphia 76ers</option>
+        <option value="team2">Boston Celtics</option>
+        <option value="team3">Milwaukee Bucks</option>
+        <option value="team4">Orlando Magic</option>
+      </select>
+
+      <label>Injury Status</label>
+      <select id="injuryStatus" onchange="updateInjury()">
+        <option value="available">Available</option>
+        <option value="questionable">Questionable</option>
+        <option value="doubtful">Doubtful</option>
+        <option value="out">Out</option>
+      </select>
+
+      <label>Injury Type</label>
+      <select id="injuryType" onchange="updateInjury()">
+        <option>Ankle</option>
+        <option>Knee</option>
+        <option>Back</option>
+        <option>Hamstring</option>
+        <option>Other / Unknown</option>
+      </select>
     </div>
 
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Team Impact</h3>
-      <p>Rotation depth: Reduced</p>
-      <p>Offensive responsibilities: May shift</p>
-      <p>Defensive assignments: May change</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Matchup Impact</h3>
-      <p>Opponent defensive assignments may change.</p>
-      <p>Teammates may receive different roles.</p>
-      <p>Impact depends on confirmed availability.</p>
+    <div id="injuryResults"
+      style="background:#263b59;padding:15px;border-radius:10px">
     </div>
   </div>
 
-  <p class="small">Last updated: Sample data — not live.</p>
-<section>
+  <p class="small">
+    All information is fictional sample data. It does not represent actual player medical information.
+  </p>
+</section>
+
+<script>
+function updateInjury() {
+  const player = document.getElementById("injuryPlayer");
+  const team = document.getElementById("injuryTeam");
+  const status = document.getElementById("injuryStatus");
+  const type = document.getElementById("injuryType");
+
+  const statusText = {
+    available: "Available",
+    questionable: "Questionable",
+    doubtful: "Doubtful",
+    out: "Out"
+  };
+
+  const impact = {
+    available: "Normal rotation in this example.",
+    questionable: "Rotation plans may need flexibility.",
+    doubtful: "Team may need to prepare alternative rotations.",
+    out: "Other players may need to cover the missing role."
+  };
+
+  const responsibilities = {
+    available: "Usual responsibilities in this example.",
+    questionable: "Responsibilities may change.",
+    doubtful: "Backup options may receive more responsibility.",
+    out: "Teammates may take on additional responsibilities."
+  };
+
+  document.getElementById("injuryResults").innerHTML = `
+    <h3>Availability Report</h3>
+    <p><strong>Player:</strong> ${player.options[player.selectedIndex].text}</p>
+    <p><strong>Team:</strong> ${team.options[team.selectedIndex].text}</p>
+    <p><strong>Status:</strong> ${statusText[status.value]}</p>
+    <p><strong>Injury type:</strong> ${type.value}</p>
+
+    <h3>Team Rotation Impact</h3>
+    <p>${impact[status.value]}</p>
+
+    <h3>Teammate Responsibilities</h3>
+    <p>${responsibilities[status.value]}</p>
+
+    <h3>Matchup Considerations</h3>
+    <p>Coaches may adjust defensive assignments and lineup combinations based on player availability.</p>
+
+    <p><strong>Expected availability:</strong>
+    ${status.value === "available" ? "Available in this example" : "Unconfirmed"}</p>
+  `;
+}
+
+updateInjury();
+</script>
   <h2>Player vs. Opponent Matchup Analysis</h2>
   <p>Interactive educational sample — fictional statistics.</p>
 
