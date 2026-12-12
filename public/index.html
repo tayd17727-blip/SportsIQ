@@ -93,7 +93,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
 <input id="dashboardPlayerId" value="34162324" placeholder="Player ID">
 <button onclick="loadPlayerDashboard()">Load player dashboard</button>
 <div id="dashboardProfile"></div>
-<div id="dashboardStats" class="grid"></div>
+<div id="dashboardStats" class="grid"></div><h3>Player Statistical Projections</h3>
+<div id="dashboardProjections" class="grid"></div>
 <p class="small">Statistics are from the available season data. They are not current-game projections.</p>
 </section>
 <script>
@@ -195,7 +196,39 @@ async function loadPlayerDashboard() {
         <small>${stat.strSeason || ""}</small>
       </div>
     `).join("");
+const getStat = (...names) => {
+  const item = stats.find(s =>
+    names.includes(s.strStatistic.toLowerCase())
+  );
+  return item ? Number(item.strValue) : null;
+};
 
+const games = getStat("games");
+
+const projectionItems = [
+  ["Minutes per game", getStat("minutes")],
+  ["Points per game", getStat("points")],
+  ["Rebounds per game", getStat("total rebounds", "rebounds")],
+  ["Assists per game", getStat("assists")],
+  ["Steals per game", getStat("steals")],
+  ["Blocks per game", getStat("blocked shots", "blocks")]
+];
+
+const projectionBox = document.getElementById("dashboardProjections");
+
+projectionBox.innerHTML = projectionItems.map(([name, total]) => {
+  const average = total !== null && games > 0
+    ? (total / games).toFixed(1)
+    : null;
+
+  return `
+    <div style="background:#263b59;padding:12px;border-radius:10px;margin:5px">
+      <strong>${name}</strong>
+      <h3>${average ?? "Not available"}</h3>
+      <small>${average === null ? "Missing source data" : "Season average"}</small>
+    </div>
+  `;
+}).join("");
   } catch (error) {
     profile.innerHTML = "Unable to load player data: " + error.message;
   }
