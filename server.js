@@ -245,7 +245,7 @@ app.get("/api/player/:id/gamelog", async (req, res) => {
   }
 });
 // BigBallsData player name lookup
-app.get("/api/player-search", async (req, res) => {
+app.get("/api/bigballs-player-search", async (req, res) => {
   try {
     const name = req.query.name;
 
