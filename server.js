@@ -138,7 +138,18 @@ app.get("/api/player/:id/stats", (req, res) => {
     "Player statistics"
   );
 });
+// Player game results
+app.get("/api/player/:id/results", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid player ID." });
+  }
 
+  routeData(
+    res,
+    `playerresults.php?id=${req.params.id}`,
+    "Player results"
+  );
+});
 // Event statistics
 app.get("/api/event/:id/stats", (req, res) => {
   if (!validId(req.params.id)) {
