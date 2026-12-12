@@ -279,3 +279,80 @@ app.get("/api/bigballs-player-search", async (req, res) => {
     });
   }
 });
+
+// SportsIQ player performance analysis
+app.get("/api/player/:id/analysis", async (req, res) => {
+  try {
+    const playerId = req.params.id;
+
+    const response = await fetch(
+      `https://api.bigballsdata.com/v1/players/${playerId}/gamelog?limit=20`,
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.BIGBALLSDATA_API_KEY}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json(result);
+    }
+
+    const games = result.data || [];
+
+    if (!games.length) {
+      return res.status(404).json({ error: "No game logs found" });
+    }
+
+    const stats = ["pts", "reb", "ast", "stl", "blk", "fg3m", "turnovers"];
+
+    function averages(list) {
+      const output = {};
+
+      stats.forEach(stat => {
+        output[stat] = Number(
+          (list.reduce((sum, game) => sum + (Number(game[stat]) || 0), 0) / list.length).toFixed(2)
+        );
+      });
+
+      return output;
+    }
+
+    function consistency(list) {
+      const output = {};
+
+      stats.forEach(stat => {
+        const values = list.map(game => Number(game[stat]) || 0);
+        const avg = values.reduce((a, b) => a + b, 0) / values.length;
+        const variance = values.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) / values.length;
+
+        output[stat] = Number(Math.sqrt(variance).toFixed(2));
+      });
+
+      return output;
+    }
+
+    const last5 = games.slice(0, 5);
+    const last10 = games.slice(0, 10);
+
+    res.json({
+      playerId,
+      gamesAnalyzed: games.length,
+      last5: averages(last5),
+      last10: averages(last10),
+      availableGameAverage: averages(games),
+      consistency: consistency(games),
+      recentTrend: {
+        points: averages(last5).pts - averages(last10).pts,
+        rebounds: averages(last5).reb - averages(last10).reb,
+        assists: averages(last5).ast - averages(last10).ast
+      }
+    });
+
+  } catch (error) {
+    console.error("Player analysis error:", error);
+    res.status(500).json({ error: "Unable to analyze player" });
+  }
+});
