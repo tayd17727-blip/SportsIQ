@@ -198,9 +198,16 @@ async function loadPlayerDashboard() {
     `).join("");
 const getStat = (...names) => {
   const item = stats.find(s =>
-    names.includes(s.strStatistic.toLowerCase())
+    names.includes(String(s.strStatistic || "").trim().toLowerCase())
   );
-  return item ? Number(item.strValue) : null;
+
+  if (!item) return null;
+
+  const value = Number(
+    String(item.strValue || "").replace(/,/g, "")
+  );
+
+  return Number.isFinite(value) ? value : null;
 };
 
 const games = getStat("games");
