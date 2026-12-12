@@ -213,12 +213,12 @@ const getStat = (...names) => {
 const games = getStat("games");
 
 const projectionItems = [
-  ["Minutes per game", getStat("minutes")],
-  ["Points per game", getStat("points")],
-  ["Rebounds per game", getStat("total rebounds", "rebounds")],
-  ["Assists per game", getStat("assists")],
-  ["Steals per game", getStat("steals")],
-  ["Blocks per game", getStat("blocked shots", "blocks")]
+  ["Minutes per game", getStat("minutes played")],
+  ["Field goals per game", getStat("field goals")],
+  ["3-pointers per game", getStat("3-point field goals")],
+  ["2-pointers per game", getStat("2-point field goals")],
+  ["Field goal attempts per game", getStat("field goal attempts")],
+  ["3-point percentage", getStat("3-point field goal percentage")],
 ];
 
 const projectionBox = document.getElementById("dashboardProjections");
