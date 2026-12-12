@@ -1,63 +1,312 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SportsIQ</title>
-  <style>
-    body{font-family:system-ui,sans-serif;margin:0;background:#101827;color:#f4f7fb}
-    main{max-width:760px;margin:auto;padding:24px}
-    section{background:#1b2940;padding:18px;border-radius:14px;margin:16px 0}
-    input,button{font:inherit;padding:12px;border-radius:8px;border:0;margin:4px 0}
-    input{width:min(100%,400px);box-sizing:border-box}
-    button{background:#69b6ff;color:#071525;font-weight:700}
-    pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#d8e7fa}
-    .note{color:#b8c8dc;font-size:.92rem}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SportsIQ</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  font-family:system-ui,sans-serif;
+  margin:0;
+  background:#101827;
+  color:#f4f7fb
+}
+main{max-width:900px;margin:auto;padding:20px}
+section{
+  background:#1b2940;
+  padding:18px;
+  border-radius:14px;
+  margin:16px 0
+}
+input,button{
+  font:inherit;
+  padding:12px;
+  border-radius:8px;
+  border:0;
+  margin:4px 0
+}
+input{width:min(100%,400px)}
+button{
+  background:#69b6ff;
+  color:#071525;
+  font-weight:700;
+  cursor:pointer
+}
+button:disabled{opacity:.5}
+.note{color:#b8c8dc;font-size:.92rem}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+  gap:10px
+}
+.stat{
+  background:#263b59;
+  padding:14px;
+  border-radius:10px
+}
+.stat h3{font-size:13px;color:#b8c8dc;margin:0}
+.stat strong{font-size:25px}
+table{width:100%;border-collapse:collapse}
+td,th{
+  padding:9px;
+  border-bottom:1px solid #40516b;
+  text-align:left
+}
+.table-wrap{overflow-x:auto}
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:#d8e7fa
+}
+</style>
 </head>
+
 <body>
 <main>
-  <h1>SportsIQ</h1>
-  <p class="note">Sports statistics and matchup research. Search data and compare teams; results are informational, not guarantees.</p>
-  <section>
-    <h2>Team search</h2>
-    <input id="team" placeholder="Enter a team, e.g. Philadelphia 76ers">
-    <button onclick="searchTeam()">Search teams</button>
-    <pre id="teamResult">Team results will appear here.</pre>
-  </section>
-  <section>
-    <h2>Player search</h2>
-    <input id="player" placeholder="Enter a player name">
-    <button onclick="searchPlayer()">Search players</button>
-    <pre id="playerResult">Player results will appear here.</pre>
-  </section>
-  <section>
-    <h2>API status</h2>
-    <button onclick="checkHealth()">Check SportsIQ server</button>
-    <pre id="healthResult">Not checked yet.</pre>
-  </section>
+
+<h1>SportsIQ</h1>
+<p class="note">
+Sports statistics, player performance and team matchup analysis.
+</p>
+
+<section>
+<h2>Team Search</h2>
+<input id="team" placeholder="Enter a team name">
+<button onclick="searchTeam()">Search Teams</button>
+<pre id="teamResult">Team results appear here.</pre>
+</section>
+
+<section>
+<h2>Player Search</h2>
+<input id="player" placeholder="Enter player name">
+<button onclick="searchPlayer()">Search Players</button>
+<div id="playerResult"></div>
+</section>
+
+<section id="analysisSection" hidden>
+<h2>Player Performance Analysis</h2>
+<div id="playerInfo"></div>
+
+<h3>Last 5 Games</h3>
+<div id="last5" class="grid"></div>
+
+<h3>Last 10 Games</h3>
+<div id="last10" class="grid"></div>
+
+<h3>Available Game Averages</h3>
+<div id="season" class="grid"></div>
+
+<h3>Performance Consistency</h3>
+<p class="note">Lower standard deviation means more consistent results.</p>
+<div id="consistency" class="grid"></div>
+
+<h3>Recent Trends</h3>
+<div id="trends" class="grid"></div>
+
+<h3>Recent Game Log</h3>
+<div id="games"></div>
+</section>
+
+<section>
+<h2>API Status</h2>
+<button onclick="checkHealth()">Check SportsIQ Server</button>
+<pre id="healthResult">Not checked yet.</pre>
+</section>
+
 </main>
+
 <script>
-async function show(url, target) {
-  const el = document.getElementById(target);
-  el.textContent = "Loading...";
-  try {
-    const r = await fetch(url);
-    const data = await r.json();
-    el.textContent = JSON.stringify(data, null, 2);
-  } catch (e) { el.textContent = "Request failed: " + e.message; }
+const stats = {
+  pts:"Points",
+  reb:"Rebounds",
+  ast:"Assists",
+  stl:"Steals",
+  blk:"Blocks",
+  fg3m:"3-Pointers",
+  turnovers:"Turnovers"
+};
+
+async function getJSON(url){
+  const response = await fetch(url);
+  const data = await response.json();
+
+  if(!response.ok){
+    throw new Error(data.error?.message || data.error || "Request failed");
+  }
+
+  return data;
 }
+
 function searchTeam(){
   const q=document.getElementById("team").value.trim();
-  if(!q) return;
-  show("/api/team-search?name="+encodeURIComponent(q),"teamResult");
+  if(!q)return;
+
+  const result=document.getElementById("teamResult");
+  result.textContent="Searching...";
+
+  getJSON("/api/team-search?name="+encodeURIComponent(q))
+    .then(data=>result.textContent=JSON.stringify(data,null,2))
+    .catch(error=>result.textContent=error.message);
 }
-function searchPlayer(){
+
+async function searchPlayer(){
   const q=document.getElementById("player").value.trim();
-  if(!q) return;
-  show("/api/player-search?name="+encodeURIComponent(q),"playerResult");
+  const result=document.getElementById("playerResult");
+
+  if(!q)return;
+
+  result.textContent="Searching BigBallsData...";
+
+  try{
+    const response=await getJSON(
+      "/api/bigballs-player-search?name="+encodeURIComponent(q)
+    );
+
+    const players=response.data || [];
+
+    if(!players.length){
+      result.textContent="No players found.";
+      return;
+    }
+
+    result.innerHTML="";
+
+    players.forEach(player=>{
+      const button=document.createElement("button");
+      button.textContent=player.name+" — "+(player.team_name || "Unknown team");
+      button.style.display="block";
+      button.style.width="100%";
+      button.onclick=()=>loadAnalysis(player);
+      result.appendChild(button);
+    });
+
+  }catch(error){
+    result.textContent="Player search failed: "+error.message;
+  }
 }
-function checkHealth(){show("/api/health","healthResult")}
+
+async function loadAnalysis(player){
+  const section=document.getElementById("analysisSection");
+  section.hidden=false;
+
+  document.getElementById("playerInfo").textContent=
+    "Loading analysis for "+player.name+"...";
+
+  document.getElementById("games").textContent="Loading games...";
+
+  try{
+    const data=await getJSON(
+      "/api/player/"+encodeURIComponent(player.id)+"/analysis"
+    );
+
+    document.getElementById("playerInfo").innerHTML=
+      "<h3>"+escapeHTML(player.name)+"</h3>"+
+      "<p>"+escapeHTML(player.team_name || "")+
+      " | "+escapeHTML(player.league_name || "")+"</p>"+
+      "<p>Games analyzed: "+data.gamesAnalyzed+"</p>";
+
+    renderStats("last5",data.last5);
+    renderStats("last10",data.last10);
+    renderStats("season",data.availableGameAverage);
+    renderStats("consistency",data.consistency);
+
+    const trends={
+      pts:data.recentTrend.points,
+      reb:data.recentTrend.rebounds,
+      ast:data.recentTrend.assists
+    };
+
+    renderStats("trends",trends);
+
+    const logs=await getJSON(
+      "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
+    );
+
+    renderGames(logs.data || []);
+
+  }catch(error){
+    document.getElementById("playerInfo").textContent=
+      "Analysis error: "+error.message;
+    document.getElementById("games").textContent="";
+  }
+}
+
+function renderStats(targetId,data){
+  const container=document.getElementById(targetId);
+  container.innerHTML="";
+
+  Object.keys(data).forEach(key=>{
+    const card=document.createElement("div");
+    card.className="stat";
+
+    const heading=document.createElement("h3");
+    heading.textContent=stats[key] || key;
+
+    const value=document.createElement("strong");
+    value.textContent=Number(data[key]).toFixed(2);
+
+    card.append(heading,value);
+    container.appendChild(card);
+  });
+}
+
+function renderGames(games){
+  const container=document.getElementById("games");
+
+  if(!games.length){
+    container.textContent="No games found.";
+    return;
+  }
+
+  const wrapper=document.createElement("div");
+  wrapper.className="table-wrap";
+
+  const table=document.createElement("table");
+  table.innerHTML=
+    "<thead><tr><th>Date</th><th>Opponent</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead>";
+
+  const body=document.createElement("tbody");
+
+  games.forEach(game=>{
+    const row=document.createElement("tr");
+
+    [game.date,game.opponent,game.pts,game.reb,game.ast]
+      .forEach(value=>{
+        const cell=document.createElement("td");
+        cell.textContent=value ?? "-";
+        row.appendChild(cell);
+      });
+
+    body.appendChild(row);
+  });
+
+  table.appendChild(body);
+  wrapper.appendChild(table);
+  container.innerHTML="";
+  container.appendChild(wrapper);
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function checkHealth(){
+  const result=document.getElementById("healthResult");
+  result.textContent="Checking...";
+
+  getJSON("/api/health")
+    .then(data=>result.textContent=JSON.stringify(data,null,2))
+    .catch(error=>result.textContent=error.message);
+}
 </script>
 </body>
 </html>
