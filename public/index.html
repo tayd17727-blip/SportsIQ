@@ -1,51 +1,148 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SportsIQ</title>
 <style>
-body{font-family:system-ui;margin:0;background:#101827;color:#f4f7fb;padding:20px}
-section{background:#1b2940;padding:18px;border-radius:14px;margin:16px 0}
-input,button{font:inherit;padding:12px;border-radius:8px;border:0;margin:4px 0}
-input{width:90%}
+body{font-family:Arial;background:#101827;color:white;padding:16px;margin:0}
+section{background:#1b2940;padding:16px;border-radius:12px;margin:14px 0}
+input,select,button{padding:11px;margin:5px 0;border:0;border-radius:7px;font-size:15px;max-width:100%;box-sizing:border-box}
+input{width:100%}
 button{background:#69b6ff;font-weight:bold}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.result{font-size:18px;font-weight:bold;color:#69b6ff}
+.small{color:#bac9dc;font-size:13px}
 </style>
 </head>
 <body>
-<h1>SportsIQ</h1>
-<p>Sports statistics and matchup research.</p>
+<h1>🏆 SportsIQ</h1>
+<p class="small">Sports statistics, team comparisons and player projections.</p>
+
 <section>
-<h2>Team search</h2>
-<input id="team" placeholder="Philadelphia 76ers">
+<h2>Team matchup analyzer</h2>
+<label>Sport</label>
+<select id="sport">
+<option>Basketball</option>
+<option>Football</option>
+<option>Baseball</option>
+<option>Hockey</option>
+<option>Soccer</option>
+<option>Tennis</option>
+<option>Other</option>
+</select>
+
+<div class="grid">
+<div>
+<h3>Team A</h3>
+<input id="teamA" placeholder="76ers">
+<input id="ratingA" type="number" value="85" placeholder="Team rating">
+<input id="formA" type="number" value="7" min="0" max="10" placeholder="Recent form / 10">
+</div>
+<div>
+<h3>Team B</h3>
+<input id="teamB" placeholder="Magic">
+<input id="ratingB" type="number" value="80" placeholder="Team rating">
+<input id="formB" type="number" value="6" min="0" max="10" placeholder="Recent form / 10">
+</div>
+</div>
+<button onclick="analyze()">Analyze matchup</button>
+<div id="matchResult" class="result"></div>
+<pre id="matchDetails"></pre>
+<p class="small">Estimates use your entered ratings and form scores. They are not official forecasts.</p>
+</section>
+
+<section>
+<h2>Player projection tool</h2>
+<input id="playerName" placeholder="Player name">
+<label>Stat category</label>
+<select id="stat">
+<option>Points</option>
+<option>Rebounds</option>
+<option>Assists</option>
+<option>Passing yards</option>
+<option>Rushing yards</option>
+<option>Receiving yards</option>
+<option>Goals</option>
+<option>Hits</option>
+<option>Other</option>
+</select>
+<input id="average" type="number" value="20" placeholder="Recent average">
+<input id="adjustment" type="number" value="0" placeholder="Adjustment (+/-)">
+<button onclick="project()">Calculate projection</button>
+<div id="playerResult" class="result"></div>
+</section>
+
+<section>
+<h2>Live team search</h2>
+<input id="teamSearch" placeholder="Search a team">
 <button onclick="searchTeam()">Search teams</button>
-<pre id="teamResult"></pre>
+<pre id="teamOutput"></pre>
 </section>
+
 <section>
-<h2>Player search</h2>
-<input id="player" placeholder="Player name">
+<h2>Live player search</h2>
+<input id="playerSearch" placeholder="Search a player">
 <button onclick="searchPlayer()">Search players</button>
-<pre id="playerResult"></pre>
+<pre id="playerOutput"></pre>
 </section>
+
 <script>
-async function show(url,target){
-const el=document.getElementById(target);
-el.textContent="Loading...";
-try{
-const r=await fetch(url);
-el.textContent=JSON.stringify(await r.json(),null,2);
-}catch(e){el.textContent="Request failed: "+e.message;}
+function analyze(){
+ const a=document.getElementById("teamA").value||"Team A";
+ const b=document.getElementById("teamB").value||"Team B";
+ const ra=Number(document.getElementById("ratingA").value);
+ const rb=Number(document.getElementById("ratingB").value);
+ const fa=Number(document.getElementById("formA").value);
+ const fb=Number(document.getElementById("formB").value);
+ if(![ra,rb,fa,fb].every(Number.isFinite)||fa<0||fa>10||fb<0||fb>10){
+  document.getElementById("matchResult").textContent="Check your ratings and form scores.";
+  return;
+ }
+ const scoreA=ra+(fa*2);
+ const scoreB=rb+(fb*2);
+ const pA=100/(1+Math.pow(10,(scoreB-scoreA)/20));
+ const pB=100-pA;
+ document.getElementById("matchResult").textContent=
+  a+": "+pA.toFixed(1)+"% estimated advantage";
+ document.getElementById("matchDetails").textContent=
+  "Sport: "+document.getElementById("sport").value+
+  "\n"+a+" adjusted rating: "+scoreA+
+  "\n"+b+" adjusted rating: "+scoreB+
+  "\n"+b+": "+pB.toFixed(1)+"% estimated advantage"+
+  "\nRating difference: "+Math.abs(scoreA-scoreB).toFixed(1);
+}
+function project(){
+ const name=document.getElementById("playerName").value||"Player";
+ const avg=Number(document.getElementById("average").value);
+ const adj=Number(document.getElementById("adjustment").value);
+ if(!Number.isFinite(avg)||!Number.isFinite(adj)){
+  document.getElementById("playerResult").textContent="Enter valid numbers.";
+  return;
+ }
+ const result=Math.max(0,avg+adj);
+ document.getElementById("playerResult").textContent=
+  name+" projected "+document.getElementById("stat").value+": "+result.toFixed(1);
+}
+async function search(url,target){
+ const el=document.getElementById(target);
+ el.textContent="Loading...";
+ try{
+  const r=await fetch(url);
+  const data=await r.json();
+  el.textContent=JSON.stringify(data,null,2);
+ }catch(e){el.textContent="Search error: "+e.message;}
 }
 function searchTeam(){
-const q=document.getElementById("team").value.trim();
-if(q)show("/api/team-search?name="+encodeURIComponent(q),"teamResult");
+ const q=document.getElementById("teamSearch").value.trim();
+ if(q)search("/api/team-search?name="+encodeURIComponent(q),"teamOutput");
 }
 function searchPlayer(){
-const q=document.getElementById("player").value.trim();
-if(q)show("/api/player-search?name="+encodeURIComponent(q),"playerResult");
+ const q=document.getElementById("playerSearch").value.trim();
+ if(q)search("/api/player-search?name="+encodeURIComponent(q),"playerOutput");
 }
 </script>
 </body>
 </html>
-HTML
