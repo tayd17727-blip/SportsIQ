@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 
@@ -10,38 +11,158 @@ app.use(express.static(path.join(__dirname, "public")));
 async function sportsDb(endpoint) {
   const url = `https://www.thesportsdb.com/api/v1/json/${API_KEY}/${endpoint}`;
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`SportsDB returned ${response.status}`);
+
+  if (!response.ok) {
+    throw new Error(`TheSportsDB error: ${response.status}`);
+  }
+
   return response.json();
 }
 
-app.get("/api/health", (_req, res) => res.json({ ok: true, app: "SportsIQ" }));
+function validId(id) {
+  return /^\d+$/.test(String(id));
+}
 
+async function routeData(res, endpoint, label) {
+  try {
+    const data = await sportsDb(endpoint);
+    res.json(data);
+  } catch (error) {
+    res.status(502).json({
+      error: `${label} lookup failed`,
+      detail: error.message
+    });
+  }
+}
+
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true, app: "SportsIQ" });
+});
+
+// Search teams
 app.get("/api/team-search", async (req, res) => {
-  try {
-    const name = String(req.query.name || "").trim();
-    if (!name) return res.status(400).json({ error: "Enter a team name." });
-    res.json(await sportsDb(`searchteams.php?t=${encodeURIComponent(name)}`));
-  } catch (error) {
-    res.status(502).json({ error: "Team search failed.", detail: error.message });
-  }
+  const name = String(req.query.name || "").trim();
+  if (!name) return res.status(400).json({ error: "Enter a team name." });
+
+  routeData(
+    res,
+    `searchteams.php?t=${encodeURIComponent(name)}`,
+    "Team search"
+  );
 });
 
+// Search players
 app.get("/api/player-search", async (req, res) => {
-  try {
-    const name = String(req.query.name || "").trim();
-    if (!name) return res.status(400).json({ error: "Enter a player name." });
-    res.json(await sportsDb(`searchplayers.php?p=${encodeURIComponent(name)}`));
-  } catch (error) {
-    res.status(502).json({ error: "Player search failed.", detail: error.message });
-  }
+  const name = String(req.query.name || "").trim();
+  if (!name) return res.status(400).json({ error: "Enter a player name." });
+
+  routeData(
+    res,
+    `searchplayers.php?p=${encodeURIComponent(name)}`,
+    "Player search"
+  );
 });
 
-app.get("/api/team/:id", async (req, res) => {
-  try {
-    res.json(await sportsDb(`lookupteam.php?id=${encodeURIComponent(req.params.id)}`));
-  } catch (error) {
-    res.status(502).json({ error: "Team lookup failed.", detail: error.message });
+// Team profile
+app.get("/api/team/:id", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid team ID." });
   }
+
+  routeData(res, `lookupteam.php?id=${req.params.id}`, "Team");
 });
 
-app.listen(PORT, () => console.log(`SportsIQ listening on ${PORT}`));
+// Team roster
+app.get("/api/team/:id/players", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid team ID." });
+  }
+
+  routeData(
+    res,
+    `lookup_all_players.php?id=${req.params.id}`,
+    "Team roster"
+  );
+});
+
+// Recent team events
+app.get("/api/team/:id/recent", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid team ID." });
+  }
+
+  routeData(
+    res,
+    `eventslast.php?id=${req.params.id}`,
+    "Recent events"
+  );
+});
+
+// Upcoming team events
+app.get("/api/team/:id/next", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid team ID." });
+  }
+
+  routeData(
+    res,
+    `eventsnext.php?id=${req.params.id}`,
+    "Upcoming events"
+  );
+});
+
+// Player profile
+app.get("/api/player/:id", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid player ID." });
+  }
+
+  routeData(
+    res,
+    `lookupplayer.php?id=${req.params.id}`,
+    "Player"
+  );
+});
+
+// Player statistics
+app.get("/api/player/:id/stats", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid player ID." });
+  }
+
+  routeData(
+    res,
+    `lookupplayerstats.php?id=${req.params.id}`,
+    "Player statistics"
+  );
+});
+
+// Event statistics
+app.get("/api/event/:id/stats", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid event ID." });
+  }
+
+  routeData(
+    res,
+    `lookupeventstats.php?id=${req.params.id}`,
+    "Event statistics"
+  );
+});
+
+// Event results
+app.get("/api/event/:id/results", (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid event ID." });
+  }
+
+  routeData(
+    res,
+    `eventresults.php?id=${req.params.id}`,
+    "Event results"
+  );
+});
+
+app.listen(PORT, () => {
+  console.log(`SportsIQ listening on ${PORT}`);
+});
