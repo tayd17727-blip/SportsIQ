@@ -163,6 +163,45 @@ app.get("/api/event/:id/results", (req, res) => {
   );
 });
 
+// Statyx NBA injury reports
+app.get("/api/injuries/nba", async (req, res) => {
+  const apiKey = process.env.STATYX_API_KEY;
+
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "Statyx API key is not configured."
+    });
+  }
+
+  try {
+    const response = await fetch(
+      "https://api.statyx.io/v1/nba/injuries",
+      {
+        headers: {
+          "x-api-key": apiKey,
+          "Accept": "application/json"
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: "Statyx injury service returned an error.",
+        details: result
+      });
+    }
+
+    res.json(result);
+
+  } catch (error) {
+    res.status(502).json({
+      error: "Unable to retrieve injury reports."
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`SportsIQ listening on ${PORT}`);
 });
