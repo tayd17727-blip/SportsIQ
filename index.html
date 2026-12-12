@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -189,8 +188,6 @@ async function searchPlayer(){
 }
 
 async function loadAnalysis(player){
-
-async function loadAnalysis(player){
   const section=document.getElementById("analysisSection");
   section.hidden=false;
 
@@ -212,32 +209,22 @@ async function loadAnalysis(player){
       "<h3>"+escapeHTML(player.name)+"</h3>"+
       "<p>"+escapeHTML(player.team_name || "")+
       " | "+escapeHTML(player.league_name || "")+"</p>"+
-      "<p>Games analyzed: "+data.gamesAnalyzed+"</p>";
+      "<p>Games analyzed: "+(data.gamesAnalyzed ?? "-")+"</p>";
 
-    renderStats("last5",data.last5);
-    renderStats("last10",data.last10);
-    renderStats("season",data.availableGameAverage);
-    renderStats("consistency",data.consistency);
+    renderStats("last5",data.last5 || {});
+    renderStats("last10",data.last10 || {});
+    renderStats("season",data.availableGameAverage || {});
+    renderStats("consistency",data.consistency || {});
 
     renderStats("trends",{
-      pts:data.recentTrend.points,
-      reb:data.recentTrend.rebounds,
-      ast:data.recentTrend.assists
+      pts:data.recentTrend?.points,
+      reb:data.recentTrend?.rebounds,
+      ast:data.recentTrend?.assists
     });
 
     const logs=await getJSON(
       "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
     );
-
-    renderGames(logs.data || []);
-
-  }catch(error){
-    document.getElementById("playerInfo").textContent=
-      "Analysis error: "+error.message;
-    document.getElementById("games").textContent="";
-  }
-}
-
 
     renderGames(logs.data || []);
 
@@ -260,7 +247,8 @@ function renderStats(targetId,data){
     heading.textContent=stats[key] || key;
 
     const value=document.createElement("strong");
-    value.textContent=Number(data[key]).toFixed(2);
+    const num=Number(data[key]);
+    value.textContent=Number.isFinite(num) ? num.toFixed(2) : "-";
 
     card.append(heading,value);
     container.appendChild(card);
