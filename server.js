@@ -218,3 +218,29 @@ app.get("/api/injuries/nba", async (req, res) => {
 app.listen(PORT, () => {
   console.log(`SportsIQ listening on ${PORT}`);
 });
+// Player game log endpoint
+app.get("/api/player/:id/gamelog", async (req, res) => {
+  try {
+    const playerId = req.params.id;
+
+    const response = await fetch(
+      `https://api.bigballsdata.com/v1/players/${playerId}/gamelog?limit=20`,
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.BIGBALLSDATA_API_KEY}`
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json(data);
+    }
+
+    res.json(data);
+  } catch (error) {
+    console.error("Game log error:", error);
+    res.status(500).json({ error: "Unable to retrieve player game log" });
+  }
+});
