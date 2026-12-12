@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SportsIQ</title>
+<style>
+body{font-family:system-ui;margin:0;background:#101827;color:#f4f7fb;padding:20px}
+section{background:#1b2940;padding:18px;border-radius:14px;margin:16px 0}
+input,button{font:inherit;padding:12px;border-radius:8px;border:0;margin:4px 0}
+input{width:90%}
+button{background:#69b6ff;font-weight:bold}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1>SportsIQ</h1>
+<p>Sports statistics and matchup research.</p>
+<section>
+<h2>Team search</h2>
+<input id="team" placeholder="Philadelphia 76ers">
+<button onclick="searchTeam()">Search teams</button>
+<pre id="teamResult"></pre>
+</section>
+<section>
+<h2>Player search</h2>
+<input id="player" placeholder="Player name">
+<button onclick="searchPlayer()">Search players</button>
+<pre id="playerResult"></pre>
+</section>
+<script>
+async function show(url,target){
+const el=document.getElementById(target);
+el.textContent="Loading...";
+try{
+const r=await fetch(url);
+el.textContent=JSON.stringify(await r.json(),null,2);
+}catch(e){el.textContent="Request failed: "+e.message;}
+}
+function searchTeam(){
+const q=document.getElementById("team").value.trim();
+if(q)show("/api/team-search?name="+encodeURIComponent(q),"teamResult");
+}
+function searchPlayer(){
+const q=document.getElementById("player").value.trim();
+if(q)show("/api/player-search?name="+encodeURIComponent(q),"playerResult");
+}
+</script>
+</body>
+</html>
+HTML
