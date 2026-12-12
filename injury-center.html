@@ -2,111 +2,124 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SportsIQ Injury Center</title>
-  <style>
-    body {
-      margin: 0;
-      padding: 20px;
-      background: #101b2d;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-    h1 { color: #65b5ff; }
-    .panel {
-      background: #263b59;
-      padding: 16px;
-      border-radius: 12px;
-      margin: 14px 0;
-    }
-    select, button {
-      padding: 12px;
-      border-radius: 7px;
-      border: 0;
-      margin: 5px 0;
-      font-size: 16px;
-    }
-    button {
-      background: #2685df;
-      color: white;
-    }
-    .report {
-      border-bottom: 1px solid #526783;
-      padding: 12px 0;
-    }
-    .muted { color: #bdcce0; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SportsIQ Injury Center</title>
+<style>
+body {
+  margin: 0;
+  padding: 18px;
+  background: #101b2d;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+h1 { color: #65b5ff; }
+.panel {
+  background: #263b59;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+select, button {
+  padding: 11px;
+  border-radius: 7px;
+  border: 0;
+  margin: 5px;
+}
+button {
+  background: #2685df;
+  color: white;
+}
+.report {
+  background: #192b43;
+  padding: 14px;
+  border-radius: 9px;
+  margin: 12px 0;
+}
+.muted { color: #bdcce0; }
+.status { font-weight: bold; }
+</style>
 </head>
 <body>
-  <h1>SportsIQ Injury Center</h1>
-  <p class="muted">Player availability and injury reports</p>
 
-  <div class="panel">
-    <label for="sport">Select sport</label><br>
-    <select id="sport">
-      <option value="nba">NBA</option>
-    </select>
-    <button onclick="loadInjuries()">Refresh reports</button>
-  </div>
+<h1>SportsIQ Injury Center</h1>
+<p class="muted">Live player availability reports</p>
 
-  <div class="panel">
-    <h2>Current Injury Reports</h2>
-    <p id="status">Waiting for live data connection...</p>
-    <div id="reports"></div>
-  </div>
+<div class="panel">
+  <label for="sport">Sport:</label>
+  <select id="sport">
+    <option value="nba">NBA</option>
+  </select>
+  <button onclick="loadInjuries()">Refresh Reports</button>
+  <p id="updated" class="muted">Not loaded yet</p>
+</div>
 
-  <p class="muted">
-    Reports are informational. Check the original source
-    for the latest official updates.
-  </p>
+<div class="panel">
+  <h2>Player Injury Reports</h2>
+  <p id="message">Loading...</p>
+  <div id="reports"></div>
+</div>
 
-  <script>
-    async function loadInjuries() {
-      const status = document.getElementById("status");
-      const reports = document.getElementById("reports");
+<script>
+async function loadInjuries() {
+  const reports = document.getElementById("reports");
+  const message = document.getElementById("message");
 
-      status.textContent = "Loading reports...";
-      reports.innerHTML = "";
+  message.textContent = "Loading live reports...";
+  reports.replaceChildren();
 
-      try {
-        const response = await fetch("/api/injuries/nba");
-        if (!response.ok) throw new Error("Data unavailable");
-
-        const result = await response.json();
-        const players = result.data || [];
-
-        if (!players.length) {
-          status.textContent = "No injury reports returned.";
-          return;
-        }
-
-        status.textContent = players.length + " reports found.";
-
-        players.forEach(player => {
-          const item = document.createElement("div");
-          item.className = "report";
-
-          const name = document.createElement("strong");
-          name.textContent = player.player_name || player.name || "Unknown player";
-
-          const details = document.createElement("p");
-          details.textContent =
-            "Team: " + (player.team_name || player.team || "Unknown") +
-            " | Status: " + (player.status || "Not listed");
-
-          const note = document.createElement("p");
-          note.textContent = player.note || player.injury_note || "";
-
-          item.append(name, details, note);
-          reports.appendChild(item);
-        });
-      } catch (error) {
-        status.textContent =
-          "Live connection is not set up yet. We'll connect it next.";
-      }
+  try {
+    const response = await fetch("/api/injuries/nba");
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
     }
-  </script>
+
+    const result = await response.json();
+    const players = result.data || [];
+
+    if (players.length === 0) {
+      message.textContent = "No injury reports currently returned.";
+      return;
+    }
+
+    message.textContent = players.length + " player reports found.";
+
+    players.forEach(player => {
+      const card = document.createElement("div");
+      card.className = "report";
+
+      const name = document.createElement("h3");
+      name.textContent = player.player_name || "Unknown player";
+
+      const details = [
+        "Team: " + (player.team_abbreviation || "Unknown"),
+        "Status: " + (player.status || "Unknown"),
+        "Expected return: " + (player.return_date || "Not listed"),
+        "Injury details: " + (player.comment || "No details provided"),
+        "Last updated: " + (player.updated_at || "Unknown")
+      ];
+
+      card.appendChild(name);
+
+      details.forEach(detail => {
+        const line = document.createElement("p");
+        line.textContent = detail;
+        card.appendChild(line);
+      });
+
+      reports.appendChild(card);
+    });
+
+    document.getElementById("updated").textContent =
+      "Data received: " + new Date().toLocaleString();
+
+  } catch (error) {
+    message.textContent = "Unable to load injury reports: " + error.message;
+  }
+}
+
+loadInjuries();
+</script>
+
 </body>
 </html>
-
