@@ -88,7 +88,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
 <button onclick="searchPlayer()">Search players</button>
 <pre id="playerOutput"></pre>
 </section>
-
+<section>
+<h2>NBA Player Stats Dashboard</h2>
+<input id="dashboardPlayerId" value="34162324" placeholder="Player ID">
+<button onclick="loadPlayerDashboard()">Load player dashboard</button>
+<div id="dashboardProfile"></div>
+<div id="dashboardStats" class="grid"></div>
+<p class="small">Statistics are from the available season data. They are not current-game projections.</p>
+</section>
 <script>
 function analyze(){
  const a=document.getElementById("teamA").value||"Team A";
@@ -143,6 +150,55 @@ function searchPlayer(){
  const q=document.getElementById("playerSearch").value.trim();
  if(q)search("/api/player-search?name="+encodeURIComponent(q),"playerOutput");
 }
-</script>
+async function loadPlayerDashboard() {
+  const id = document.getElementById("dashboardPlayerId").value.trim();
+  const profile = document.getElementById("dashboardProfile");
+  const statsBox = document.getElementById("dashboardStats");
+
+  profile.innerHTML = "Loading player...";
+  statsBox.innerHTML = "";
+
+  try {
+    const [playerResponse, statsResponse] = await Promise.all([
+      fetch(`/api/player/${encodeURIComponent(id)}`),
+      fetch(`/api/player/${encodeURIComponent(id)}/stats`)
+    ]);
+
+    if (!playerResponse.ok || !statsResponse.ok) {
+      throw new Error("Could not retrieve player data.");
+    }
+
+    const playerData = await playerResponse.json();
+    const statsData = await statsResponse.json();
+
+    const player = playerData.player?.[0] ||
+                   playerData.players?.[0] ||
+                   playerData;
+
+    const stats = statsData.playerstats || [];
+
+    profile.innerHTML = `
+      <h3>${player.strPlayer || "Player"}</h3>
+      <p>${player.strTeam || ""} · ${player.strPosition || ""}</p>
+      ${player.strThumb ? `<img src="${player.strThumb}" style="width:110px;border-radius:12px">` : ""}
+    `;
+
+    if (!stats.length) {
+      statsBox.innerHTML = "<p>No statistics found.</p>";
+      return;
+    }
+
+    statsBox.innerHTML = stats.map(stat => `
+      <div style="background:#263b59;padding:12px;border-radius:10px;margin:5px">
+        <strong>${stat.strStatistic}</strong>
+        <h3>${stat.strValue}</h3>
+        <small>${stat.strSeason || ""}</small>
+      </div>
+    `).join("");
+
+  } catch (error) {
+    profile.innerHTML = "Unable to load player data: " + error.message;
+  }
+}</script>
 </body>
 </html>
