@@ -244,3 +244,38 @@ app.get("/api/player/:id/gamelog", async (req, res) => {
     res.status(500).json({ error: "Unable to retrieve player game log" });
   }
 });
+// BigBallsData player name lookup
+app.get("/api/player-search", async (req, res) => {
+  try {
+    const name = req.query.name;
+
+    if (!name) {
+      return res.status(400).json({
+        error: "Player name is required"
+      });
+    }
+
+    const response = await fetch(
+      `https://api.bigballsdata.com/v1/players?name=${encodeURIComponent(name)}&sport=basketball`,
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.BIGBALLSDATA_API_KEY}`
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json(data);
+    }
+
+    res.json(data);
+
+  } catch (error) {
+    console.error("Player search error:", error);
+    res.status(500).json({
+      error: "Unable to search players"
+    });
+  }
+});
