@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,29 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SportsIQ Injury Center</title>
 <style>
+* { box-sizing: border-box; }
 body {
   margin: 0;
   padding: 18px;
   background: #101b2d;
-  color: white;
-  font-family: Arial, sans-serif;
+  color: #f4f7fb;
+  font-family: system-ui, Arial, sans-serif;
 }
-h1 { color: #65b5ff; }
+main {
+  max-width: 900px;
+  margin: auto;
+}
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+h1 {
+  color: #65b5ff;
+  margin: 0;
+}
+a.back-link {
+  color: #9ed0ff;
+  text-decoration: none;
+  font-weight: 600;
+}
+a.back-link:hover {
+  text-decoration: underline;
+}
 .panel {
   background: #263b59;
   padding: 16px;
   border-radius: 12px;
-  margin-bottom: 16px;
+  margin: 14px 0;
 }
-select, button {
-  padding: 11px;
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+input, select, button {
+  font: inherit;
+  padding: 10px 12px;
   border-radius: 7px;
   border: 0;
-  margin: 5px;
+}
+input, select {
+  background: #f4f7fb;
+  color: #0b1626;
 }
 button {
   background: #2685df;
   color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:hover {
+  background: #1d72c2;
 }
 .report {
   background: #192b43;
@@ -36,21 +74,44 @@ button {
   border-radius: 9px;
   margin: 12px 0;
 }
+.report h3 {
+  margin: 0 0 8px;
+}
+.report p {
+  margin: 4px 0;
+}
 .muted { color: #bdcce0; }
 .status { font-weight: bold; }
 </style>
 </head>
 <body>
+<main>
 
-<h1>SportsIQ Injury Center</h1>
+<div class="top-bar">
+  <h1>SportsIQ Injury Center</h1>
+  <a class="back-link" href="/">&larr; Back to SportsIQ</a>
+</div>
 <p class="muted">Live player availability reports</p>
 
 <div class="panel">
-  <label for="sport">Sport:</label>
-  <select id="sport">
-    <option value="nba">NBA</option>
-  </select>
-  <button onclick="loadInjuries()">Refresh Reports</button>
+  <div class="controls">
+    <label for="sport">Sport:</label>
+    <select id="sport" onchange="loadInjuries()">
+      <option value="nba">NBA</option>
+    </select>
+
+    <input id="filterText" type="search" placeholder="Filter player or team..." oninput="applyFilters()">
+
+    <select id="statusFilter" onchange="applyFilters()">
+      <option value="">All statuses</option>
+      <option value="out">Out</option>
+      <option value="questionable">Questionable</option>
+      <option value="doubtful">Doubtful</option>
+      <option value="day-to-day">Day-To-Day</option>
+    </select>
+
+    <button type="button" onclick="loadInjuries()">Refresh Reports</button>
+  </div>
   <p id="updated" class="muted">Not loaded yet</p>
 </div>
 
@@ -60,66 +121,121 @@ button {
   <div id="reports"></div>
 </div>
 
+</main>
+
 <script>
-async function loadInjuries() {
+let allPlayers = [];
+
+function getListFromPayload(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  if (Array.isArray(payload?.injuries)) return payload.injuries;
+  if (Array.isArray(payload?.results)) return payload.results;
+  return [];
+}
+
+function normalizePlayer(p) {
+  return {
+    player_name: p.player_name || p.player || p.name || "Unknown player",
+    team_abbreviation: p.team_abbreviation || p.team || p.team_name || "Unknown",
+    status: p.status || p.injury_status || "Unknown",
+    return_date: p.return_date || p.expected_return || "Not listed",
+    comment: p.comment || p.injury || p.description || p.notes || "No details provided",
+    updated_at: p.updated_at || p.last_updated || p.date || "Unknown"
+  };
+}
+
+function renderReports(list) {
   const reports = document.getElementById("reports");
   const message = document.getElementById("message");
+  reports.replaceChildren();
+
+  if (!list.length) {
+    message.textContent = allPlayers.length
+      ? "No reports match your current filter."
+      : "No injury reports currently returned.";
+    return;
+  }
+
+  message.textContent = `Showing ${list.length} of ${allPlayers.length} player report(s).`;
+
+  list.forEach(player => {
+    const card = document.createElement("div");
+    card.className = "report";
+
+    const name = document.createElement("h3");
+    name.textContent = player.player_name;
+    card.appendChild(name);
+
+    const statusLine = document.createElement("p");
+    statusLine.className = "status";
+    statusLine.textContent = `Status: ${player.status} (${player.team_abbreviation})`;
+    card.appendChild(statusLine);
+
+    const details = [
+      "Expected return: " + player.return_date,
+      "Injury details: " + player.comment,
+      "Last updated: " + player.updated_at
+    ];
+
+    details.forEach(detail => {
+      const line = document.createElement("p");
+      line.textContent = detail;
+      card.appendChild(line);
+    });
+
+    reports.appendChild(card);
+  });
+}
+
+function applyFilters() {
+  const query = document.getElementById("filterText").value.trim().toLowerCase();
+  const statusChoice = document.getElementById("statusFilter").value.trim().toLowerCase();
+
+  const filtered = allPlayers.filter(player => {
+    const matchesText =
+      !query ||
+      player.player_name.toLowerCase().includes(query) ||
+      player.team_abbreviation.toLowerCase().includes(query) ||
+      player.comment.toLowerCase().includes(query);
+
+    const matchesStatus =
+      !statusChoice ||
+      player.status.toLowerCase().includes(statusChoice);
+
+    return matchesText && matchesStatus;
+  });
+
+  renderReports(filtered);
+}
+
+async function loadInjuries() {
+  const message = document.getElementById("message");
+  const reports = document.getElementById("reports");
 
   message.textContent = "Loading live reports...";
   reports.replaceChildren();
 
   try {
     const response = await fetch("/api/injuries/nba");
+    const result = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      throw new Error("HTTP " + response.status);
+      throw new Error(result.error || `HTTP ${response.status}`);
     }
 
-    const result = await response.json();
-    const players = result.data || [];
-
-    if (players.length === 0) {
-      message.textContent = "No injury reports currently returned.";
-      return;
-    }
-
-    message.textContent = players.length + " player reports found.";
-
-    players.forEach(player => {
-      const card = document.createElement("div");
-      card.className = "report";
-
-      const name = document.createElement("h3");
-      name.textContent = player.player_name || "Unknown player";
-
-      const details = [
-        "Team: " + (player.team_abbreviation || "Unknown"),
-        "Status: " + (player.status || "Unknown"),
-        "Expected return: " + (player.return_date || "Not listed"),
-        "Injury details: " + (player.comment || "No details provided"),
-        "Last updated: " + (player.updated_at || "Unknown")
-      ];
-
-      card.appendChild(name);
-
-      details.forEach(detail => {
-        const line = document.createElement("p");
-        line.textContent = detail;
-        card.appendChild(line);
-      });
-
-      reports.appendChild(card);
-    });
+    allPlayers = getListFromPayload(result).map(normalizePlayer);
+    applyFilters();
 
     document.getElementById("updated").textContent =
       "Data received: " + new Date().toLocaleString();
-
   } catch (error) {
+    allPlayers = [];
     message.textContent = "Unable to load injury reports: " + error.message;
   }
 }
 
 loadInjuries();
 </script>
-
 </body>
 </html>
