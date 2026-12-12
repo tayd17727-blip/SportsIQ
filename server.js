@@ -7,7 +7,9 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.THESPORTSDB_V1_KEY || "123";
 
 app.use(express.static(path.join(__dirname, "public")));
-
+app.get("/injury-center.html", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "injury-center.html"));
+});
 async function sportsDb(endpoint) {
   const url = `https://www.thesportsdb.com/api/v1/json/${API_KEY}/${endpoint}`;
   const response = await fetch(url);
