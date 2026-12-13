@@ -120,6 +120,12 @@ background:#69b6ff;
 color:#071525;
 border-color:#69b6ff
 }
+.view-box{
+background:#223450;
+border-radius:10px;
+padding:14px;
+margin-top:10px
+}
 .note{color:#b8c8dc;font-size:.92rem}
 .grid{
 display:grid;
@@ -254,30 +260,14 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <div class="panel-body">
 <div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p></div>
 
-<details class="sub-panel" open>
-<summary>Last 5 Games</summary>
-<div class="sub-body">
-<div id="last5" class="grid"></div>
+<div id="analysisViewToggles" class="toggle-group" role="group" aria-label="Analysis view toggles">
+<button type="button" class="toggle-btn active" data-view="consistency" onclick="setAnalysisView('consistency')">Performance Consistency</button>
+<button type="button" class="toggle-btn" data-view="last5" onclick="setAnalysisView('last5')">Last 5 Games</button>
+<button type="button" class="toggle-btn" data-view="last10" onclick="setAnalysisView('last10')">Last 10 Games</button>
+<button type="button" class="toggle-btn" data-view="season" onclick="setAnalysisView('season')">Available Averages</button>
 </div>
-</details>
 
-<details class="sub-panel">
-<summary>Last 10 Games</summary>
-<div class="sub-body">
-<div id="last10" class="grid"></div>
-</div>
-</details>
-
-<details class="sub-panel">
-<summary>Available Game Averages</summary>
-<div class="sub-body">
-<div id="season" class="grid"></div>
-</div>
-</details>
-
-<details class="sub-panel" open>
-<summary>Performance Consistency</summary>
-<div class="sub-body">
+<div id="consistencyView" class="view-box">
 <p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
 
 <div id="consistencyWindowToggles" class="toggle-group" role="group" aria-label="Consistency game window">
@@ -302,7 +292,21 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <div id="consistencyMeta" class="note" style="margin-top:8px"></div>
 <div id="consistency" class="grid"></div>
 </div>
-</details>
+
+<div id="last5View" class="view-box" hidden>
+<p class="note">Per-game averages across the most recent 5 games.</p>
+<div id="last5" class="grid"></div>
+</div>
+
+<div id="last10View" class="view-box" hidden>
+<p class="note">Per-game averages across the most recent 10 games.</p>
+<div id="last10" class="grid"></div>
+</div>
+
+<div id="seasonView" class="view-box" hidden>
+<p class="note">Per-game averages across all available analyzed games.</p>
+<div id="season" class="grid"></div>
+</div>
 
 <details class="sub-panel">
 <summary>Recent Trends</summary>
@@ -504,6 +508,7 @@ const statOrder = ["pts","reb","ast","fg3m","fg3a","min","stl","blk","tov"];
 
 let latestAnalysisData = null;
 let currentGamesList = null;
+let activeAnalysisView = "consistency"; // "consistency" | "last5" | "last10" | "season"
 let consistencyWindow = 10; // "all" | 10 | 5
 let consistencyStat = "all"; // "all" or stat key
 
@@ -584,6 +589,28 @@ const variance = vals.reduce((acc,v)=>acc + Math.pow(v - mean, 2), 0) / vals.len
 return Math.sqrt(variance);
 }
 
+function syncViewToggles(){
+document.querySelectorAll("#analysisViewToggles .toggle-btn").forEach(btn=>{
+btn.classList.toggle("active", btn.getAttribute("data-view") === activeAnalysisView);
+});
+
+const views = {
+consistency: document.getElementById("consistencyView"),
+last5: document.getElementById("last5View"),
+last10: document.getElementById("last10View"),
+season: document.getElementById("seasonView")
+};
+
+Object.entries(views).forEach(([key, el])=>{
+if(el) el.hidden = (key !== activeAnalysisView);
+});
+}
+
+function setAnalysisView(viewName){
+activeAnalysisView = viewName;
+syncViewToggles();
+}
+
 function getActiveConsistencyGames(){
 const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
 ? currentGamesList
@@ -593,6 +620,8 @@ return sourceGames.slice(0, Number(consistencyWindow));
 }
 
 function syncToggleButtons(){
+syncViewToggles();
+
 document.querySelectorAll("#consistencyWindowToggles .toggle-btn").forEach(btn=>{
 const w = btn.getAttribute("data-window");
 const active = (w === "all" && consistencyWindow === "all") || Number(w) === Number(consistencyWindow);
