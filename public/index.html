@@ -52,44 +52,13 @@ details.panel > .panel-body{
 padding:0 18px 18px;
 border-top:1px solid #2b3f61
 }
-details.sub-panel{
-background:#223450;
-border-radius:10px;
-margin:10px 0;
-overflow:hidden
-}
-details.sub-panel > summary{
-list-style:none;
-cursor:pointer;
-padding:12px 14px;
-font-size:1.02rem;
-font-weight:700;
-display:flex;
-align-items:center;
-justify-content:space-between;
-gap:10px;
-user-select:none
-}
-details.sub-panel > summary::-webkit-details-marker{display:none}
-details.sub-panel > summary::after{
-content:"▾";
-color:#69b6ff;
-font-size:1rem;
-transition:transform .2s ease
-}
-details.sub-panel[open] > summary::after{
-transform:rotate(180deg)
-}
-details.sub-panel > .sub-body{
-padding:0 14px 14px;
-border-top:1px solid #334b70
-}
 input,button,select{
 font:inherit;
 padding:12px;
 border-radius:8px;
 border:0;
-margin:4px 0
+margin:4px 0;
+touch-action:manipulation
 }
 input{width:min(100%,400px)}
 button{
@@ -109,16 +78,29 @@ margin-top:10px
 margin-top:6px
 }
 .toggle-btn{
+display:inline-flex;
+align-items:center;
+gap:6px;
 background:#2b4163;
 color:#e6f0fc;
-padding:8px 12px;
-font-size:.9rem;
-border:1px solid #3d5a87
+padding:9px 13px;
+font-size:.92rem;
+border:1px solid #446496
 }
-.toggle-btn.active{
+.toggle-btn::before{
+content:"☐";
+font-size:1rem;
+line-height:1
+}
+.toggle-btn.active,
+.toggle-btn[aria-pressed="true"]{
 background:#69b6ff;
 color:#071525;
 border-color:#69b6ff
+}
+.toggle-btn.active::before,
+.toggle-btn[aria-pressed="true"]::before{
+content:"☑"
 }
 .view-box{
 background:#223450;
@@ -129,7 +111,7 @@ margin-top:10px
 .note{color:#b8c8dc;font-size:.92rem}
 .grid{
 display:grid;
-grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
 gap:10px;
 margin-top:10px
 }
@@ -166,6 +148,9 @@ border-radius:10px
 .stat h3{font-size:13px;color:#b8c8dc;margin:0}
 .stat strong{display:block;font-size:25px;margin-top:4px}
 .stat small{display:block;color:#b8c8dc;font-size:12px;margin-top:4px}
+.delta-up{color:#34d399;font-weight:700}
+.delta-down{color:#f87171;font-weight:700}
+.delta-flat{color:#cbd5e1;font-weight:600}
 .glossary-list{
 display:grid;
 grid-template-columns:1fr;
@@ -238,7 +223,7 @@ border-top:1px solid #40516b
 
 <h1>🏆 SportsIQ</h1>
 <p class="note">
-Sports statistics, player performance and team matchup analysis. Tap any dropdown to expand or collapse.
+Sports statistics, player performance and team matchup analysis. Tap any dropdown or checkable toggle.
 </p>
 
 <section>
@@ -261,32 +246,32 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p></div>
 
 <div id="analysisViewToggles" class="toggle-group" role="group" aria-label="Analysis view toggles">
-<button type="button" class="toggle-btn active" data-view="consistency" onclick="setAnalysisView('consistency')">Performance Consistency</button>
-<button type="button" class="toggle-btn" data-view="last5" onclick="setAnalysisView('last5')">Last 5 Games</button>
-<button type="button" class="toggle-btn" data-view="last10" onclick="setAnalysisView('last10')">Last 10 Games</button>
-<button type="button" class="toggle-btn" data-view="season" onclick="setAnalysisView('season')">Available Averages</button>
+<button type="button" class="toggle-btn active" aria-pressed="true" data-view="consistency" onclick="setAnalysisView('consistency')">Performance Consistency</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-view="last5" onclick="setAnalysisView('last5')">Last 5 Games</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-view="last10" onclick="setAnalysisView('last10')">Last 10 Games</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-view="season" onclick="setAnalysisView('season')">Available Averages</button>
 </div>
 
 <div id="consistencyView" class="view-box">
-<p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
+<p class="note">Shows standard deviation (SD), average (Avg), game-to-game spread (Min–Max / Range), and comparison vs. available average (<span class="delta-up">▲</span> higher / <span class="delta-down">▼</span> lower).</p>
 
 <div id="consistencyWindowToggles" class="toggle-group" role="group" aria-label="Consistency game window">
-<button type="button" class="toggle-btn" data-window="all" onclick="setConsistencyWindow('all')">All Games</button>
-<button type="button" class="toggle-btn active" data-window="10" onclick="setConsistencyWindow(10)">Last 10 Games</button>
-<button type="button" class="toggle-btn" data-window="5" onclick="setConsistencyWindow(5)">Last 5 Games</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-window="all" onclick="setConsistencyWindow('all')">All Games</button>
+<button type="button" class="toggle-btn active" aria-pressed="true" data-window="10" onclick="setConsistencyWindow(10)">Last 10 Games</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-window="5" onclick="setConsistencyWindow(5)">Last 5 Games</button>
 </div>
 
 <div id="consistencyStatToggles" class="toggle-group" role="group" aria-label="Consistency stat filter">
-<button type="button" class="toggle-btn active" data-stat="all" onclick="setConsistencyStat('all')">All Stats</button>
-<button type="button" class="toggle-btn" data-stat="pts" onclick="setConsistencyStat('pts')">PTS</button>
-<button type="button" class="toggle-btn" data-stat="reb" onclick="setConsistencyStat('reb')">REB</button>
-<button type="button" class="toggle-btn" data-stat="ast" onclick="setConsistencyStat('ast')">AST</button>
-<button type="button" class="toggle-btn" data-stat="fg3m" onclick="setConsistencyStat('fg3m')">3PM</button>
-<button type="button" class="toggle-btn" data-stat="fg3a" onclick="setConsistencyStat('fg3a')">3PA</button>
-<button type="button" class="toggle-btn" data-stat="min" onclick="setConsistencyStat('min')">MIN</button>
-<button type="button" class="toggle-btn" data-stat="stl" onclick="setConsistencyStat('stl')">STL</button>
-<button type="button" class="toggle-btn" data-stat="blk" onclick="setConsistencyStat('blk')">BLK</button>
-<button type="button" class="toggle-btn" data-stat="tov" onclick="setConsistencyStat('tov')">TOV</button>
+<button type="button" class="toggle-btn active" aria-pressed="true" data-stat="all" onclick="setConsistencyStat('all')">All Stats</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="pts" onclick="setConsistencyStat('pts')">PTS</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="reb" onclick="setConsistencyStat('reb')">REB</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="ast" onclick="setConsistencyStat('ast')">AST</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="fg3m" onclick="setConsistencyStat('fg3m')">3PM</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="fg3a" onclick="setConsistencyStat('fg3a')">3PA</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="min" onclick="setConsistencyStat('min')">MIN</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="stl" onclick="setConsistencyStat('stl')">STL</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="blk" onclick="setConsistencyStat('blk')">BLK</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-stat="tov" onclick="setConsistencyStat('tov')">TOV</button>
 </div>
 
 <div id="consistencyMeta" class="note" style="margin-top:8px"></div>
@@ -294,12 +279,12 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 </div>
 
 <div id="last5View" class="view-box" hidden>
-<p class="note">Per-game averages across the most recent 5 games.</p>
+<p class="note">Per-game averages across the most recent 5 games compared to available average (<span class="delta-up">▲</span> above / <span class="delta-down">▼</span> below).</p>
 <div id="last5" class="grid"></div>
 </div>
 
 <div id="last10View" class="view-box" hidden>
-<p class="note">Per-game averages across the most recent 10 games.</p>
+<p class="note">Per-game averages across the most recent 10 games compared to available average (<span class="delta-up">▲</span> above / <span class="delta-down">▼</span> below).</p>
 <div id="last10" class="grid"></div>
 </div>
 
@@ -308,19 +293,18 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <div id="season" class="grid"></div>
 </div>
 
-<details class="sub-panel">
-<summary>Recent Trends</summary>
-<div class="sub-body">
+<div id="extraSectionToggles" class="toggle-group" role="group" aria-label="Trends and game log toggles">
+<button id="toggleTrendsBtn" type="button" class="toggle-btn" aria-pressed="false" onclick="toggleExtraSection('trends')">Recent Trends</button>
+<button id="toggleGamesBtn" type="button" class="toggle-btn" aria-pressed="false" onclick="toggleExtraSection('games')">Recent Game Log</button>
+</div>
+
+<div id="trendsView" class="view-box" hidden>
 <div id="trends" class="grid"></div>
 </div>
-</details>
 
-<details class="sub-panel">
-<summary>Recent Game Log</summary>
-<div class="sub-body">
+<div id="gamesView" class="view-box" hidden>
 <div id="games"></div>
 </div>
-</details>
 </div>
 </details>
 
@@ -454,7 +438,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 
 <div class="glossary-item">
 <strong>Last 5 / Last 10 Games</strong>
-<p class="note">Per-game averages over the player's most recent 5 or 10 games to capture short-term form.</p>
+<p class="note">Per-game averages over the player's most recent 5 or 10 games to capture short-term form, with green/red arrows against the available average.</p>
 </div>
 
 <div class="glossary-item">
@@ -508,9 +492,12 @@ const statOrder = ["pts","reb","ast","fg3m","fg3a","min","stl","blk","tov"];
 
 let latestAnalysisData = null;
 let currentGamesList = null;
+let currentSeasonAvg = null;
 let activeAnalysisView = "consistency"; // "consistency" | "last5" | "last10" | "season"
 let consistencyWindow = 10; // "all" | 10 | 5
 let consistencyStat = "all"; // "all" or stat key
+let showTrends = false;
+let showGames = false;
 
 const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, fg3m:3.2, fg3a:7.8, min:35.4, stl:1.4, blk:0.8, tov:2.4 };
 const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, fg3m:2.9, fg3a:7.4, min:34.8, stl:1.3, blk:0.7, tov:2.6 };
@@ -589,9 +576,50 @@ const variance = vals.reduce((acc,v)=>acc + Math.pow(v - mean, 2), 0) / vals.len
 return Math.sqrt(variance);
 }
 
+function computeWindowMapFromGames(games, limit){
+if(!Array.isArray(games) || !games.length) return {};
+const slice = typeof limit === "number" ? games.slice(0, limit) : games;
+const out = {};
+statOrder.forEach(key=>{
+const vals = slice.map(g=>getGameStatValue(g, key)).filter(Number.isFinite);
+const mean = calcMean(vals);
+if(mean !== null) out[key] = Number(mean.toFixed(2));
+});
+return out;
+}
+
+function buildComparisonBadge(val, seasonVal){
+const a = Number(val);
+const b = Number(seasonVal);
+const span = document.createElement("span");
+if(!Number.isFinite(a) || !Number.isFinite(b)){
+span.className = "delta-flat";
+span.textContent = "— vs avg";
+return span;
+}
+const diff = Number((a - b).toFixed(2));
+if(diff > 0){
+span.className = "delta-up";
+span.textContent = "▲ +" + diff.toFixed(1) + " vs avg (" + b.toFixed(1) + ")";
+}else if(diff < 0){
+span.className = "delta-down";
+span.textContent = "▼ " + diff.toFixed(1) + " vs avg (" + b.toFixed(1) + ")";
+}else{
+span.className = "delta-flat";
+span.textContent = "• 0.0 vs avg (" + b.toFixed(1) + ")";
+}
+return span;
+}
+
+function setToggleState(btn, isActive){
+if(!btn) return;
+btn.classList.toggle("active", Boolean(isActive));
+btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+}
+
 function syncViewToggles(){
 document.querySelectorAll("#analysisViewToggles .toggle-btn").forEach(btn=>{
-btn.classList.toggle("active", btn.getAttribute("data-view") === activeAnalysisView);
+setToggleState(btn, btn.getAttribute("data-view") === activeAnalysisView);
 });
 
 const views = {
@@ -611,6 +639,28 @@ activeAnalysisView = viewName;
 syncViewToggles();
 }
 
+function toggleExtraSection(sectionName){
+if(sectionName === "trends"){
+showTrends = !showTrends;
+}else if(sectionName === "games"){
+showGames = !showGames;
+}
+syncExtraSections();
+}
+
+function syncExtraSections(){
+const trendsBtn = document.getElementById("toggleTrendsBtn");
+const gamesBtn = document.getElementById("toggleGamesBtn");
+const trendsBox = document.getElementById("trendsView");
+const gamesBox = document.getElementById("gamesView");
+
+setToggleState(trendsBtn, showTrends);
+setToggleState(gamesBtn, showGames);
+
+if(trendsBox) trendsBox.hidden = !showTrends;
+if(gamesBox) gamesBox.hidden = !showGames;
+}
+
 function getActiveConsistencyGames(){
 const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
 ? currentGamesList
@@ -621,16 +671,17 @@ return sourceGames.slice(0, Number(consistencyWindow));
 
 function syncToggleButtons(){
 syncViewToggles();
+syncExtraSections();
 
 document.querySelectorAll("#consistencyWindowToggles .toggle-btn").forEach(btn=>{
 const w = btn.getAttribute("data-window");
 const active = (w === "all" && consistencyWindow === "all") || Number(w) === Number(consistencyWindow);
-btn.classList.toggle("active", active);
+setToggleState(btn, active);
 });
 
 document.querySelectorAll("#consistencyStatToggles .toggle-btn").forEach(btn=>{
 const s = btn.getAttribute("data-stat");
-btn.classList.toggle("active", s === consistencyStat);
+setToggleState(btn, s === consistencyStat);
 });
 }
 
@@ -655,6 +706,7 @@ container.innerHTML = "";
 
 const games = getActiveConsistencyGames();
 const keysToShow = consistencyStat === "all" ? statOrder : [consistencyStat];
+const seasonAvgMap = currentSeasonAvg || sampleSeason;
 
 const windowLabel = consistencyWindow === "all"
 ? "All Available Games ("+games.length+"g)"
@@ -692,11 +744,12 @@ const min = Math.min(...vals);
 const max = Math.max(...vals);
 const range = (max - min).toFixed(1);
 const fmtVal = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
-sub.textContent = "Avg "+avgText+" • Min "+fmtVal(min)+"–Max "+fmtVal(max)+" (Range "+range+")";
+sub.appendChild(document.createTextNode("Avg "+avgText+" • Min "+fmtVal(min)+"–Max "+fmtVal(max)+" (Range "+range+") • "));
 }else{
-sub.textContent = "Avg "+avgText+" • No game values in window";
+sub.appendChild(document.createTextNode("Avg "+avgText+" • No game values in window • "));
 }
 
+sub.appendChild(buildComparisonBadge(avg, seasonAvgMap?.[key]));
 card.append(heading,value,sub);
 container.appendChild(card);
 });
@@ -884,18 +937,22 @@ const logs = await getJSON(
 const gamesList = data.games || logs.data || logs.games || [];
 currentGamesList = gamesList;
 
-const avgMap = data.availableGameAverage || {};
+const avgMap = data.availableGameAverage || computeWindowMapFromGames(gamesList);
+currentSeasonAvg = avgMap;
 
-renderStats("last5",data.last5 || {});
-renderStats("last10",data.last10 || {});
-renderStats("season",avgMap);
+const last5Map = data.last5 || computeWindowMapFromGames(gamesList, 5);
+const last10Map = data.last10 || computeWindowMapFromGames(gamesList, 10);
+
+renderStats("last5", last5Map, avgMap);
+renderStats("last10", last10Map, avgMap);
+renderStats("season", avgMap, null);
 renderConsistency();
 
 renderStats("trends",{
 pts:data.recentTrend?.points,
 reb:data.recentTrend?.rebounds,
 ast:data.recentTrend?.assists
-});
+}, null);
 
 renderGames(gamesList);
 
@@ -906,11 +963,11 @@ document.getElementById("games").textContent = "";
 }
 }
 
-function renderStats(targetId,data){
+function renderStats(targetId, data, compareMap){
 const container = document.getElementById(targetId);
 container.innerHTML = "";
 
-Object.keys(data).forEach(key=>{
+Object.keys(data || {}).forEach(key=>{
 const card = document.createElement("div");
 card.className = "stat";
 
@@ -922,6 +979,13 @@ const num = Number(data[key]);
 value.textContent = Number.isFinite(num) ? num.toFixed(2) : "-";
 
 card.append(heading,value);
+
+if(compareMap && Object.prototype.hasOwnProperty.call(compareMap, key)){
+const sub = document.createElement("small");
+sub.appendChild(buildComparisonBadge(num, compareMap[key]));
+card.appendChild(sub);
+}
+
 container.appendChild(card);
 });
 }
@@ -1119,11 +1183,11 @@ document.getElementById("predResults").innerHTML =
 '<p class="note">Estimate based on selected baseline and adjustment—not an official forecast.</p>';
 }
 
-renderStats("last5", sampleLast5);
-renderStats("last10", sampleLast10);
-renderStats("season", sampleSeason);
+renderStats("last5", sampleLast5, sampleSeason);
+renderStats("last10", sampleLast10, sampleSeason);
+renderStats("season", sampleSeason, null);
 renderConsistency();
-renderStats("trends", sampleTrends);
+renderStats("trends", sampleTrends, null);
 renderGames(sampleGames);
 updateMatchup();
 updatePlayerVsPlayer();
