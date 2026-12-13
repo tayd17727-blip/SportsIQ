@@ -41,10 +41,21 @@ function flattenEspnAthletes(rawAthletes = [], visited = new WeakSet()) {
     if (Array.isArray(node)) return node.forEach(walk);
     if (typeof node !== "object" || visited.has(node)) return;
     visited.add(node);
-    if (node.athlete && typeof node.athlete === "object") flat.push(node.athlete);
-    if (node.displayName || node.fullName || node.strPlayer || node.name) flat.push(node);
-    ["items", "athletes", "groups"].forEach(k => {
-      if (Array.isArray(node[k])) walk(node[k]);
+
+    if (node.athlete && typeof node.athlete === "object") {
+      flat.push({
+        ...node.athlete,
+        position: node.athlete.position || node.position || null
+      });
+    }
+    if (node.displayName || node.fullName || node.strPlayer || node.name) {
+      flat.push(node);
+    }
+
+    ["items", "athletes", "groups", "entries", "players", "offense", "defense", "specialTeams"].forEach(k => {
+      if (Array.isArray(node[k]) || (node[k] && typeof node[k] === "object")) {
+        walk(node[k]);
+      }
     });
   };
   walk(rawAthletes);
@@ -93,24 +104,60 @@ async function fetchEspnTeams(sportKey, query = "") {
     }));
 }
 
+function extractRosterFromPayload(data, teamId, sportKey) {
+  const sourcePool = [
+    data?.athletes,
+    data?.team?.athletes,
+    data?.roster?.entries,
+    data?.roster,
+    data?.team
+  ].filter(Boolean);
+
+  const flat = flattenEspnAthletes(sourcePool);
+  const teamName = data?.team?.displayName || data?.team?.name || "";
+  const seen = new Set();
+
+  return flat
+    .filter(a => a && (a.displayName || a.fullName || a.name))
+    .map(a => {
+      const posObj = a.position;
+      const posText = typeof posObj === "string"
+        ? posObj
+        : (posObj?.abbreviation || posObj?.name || a.pos || "Player");
+      return {
+        id: String(a.id || a.uid || ""),
+        name: a.displayName || a.fullName || a.name,
+        position: posText,
+        team_id: String(teamId),
+        team_name: teamName,
+        sport: sportKey
+      };
+    })
+    .filter(p => {
+      const key = `${p.id}|${normalizeText(p.name)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 async function fetchTeamRoster(sportKey, teamId) {
   const src = FREE_SPORT_SOURCES[sportKey] || FREE_SPORT_SOURCES.nba;
-  let data = null;
-  try {
-    data = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "/roster");
-  } catch {
-    data = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "?enable=roster");
+  const endpoints = [
+    `${src.espnBase}/teams/${encodeURIComponent(teamId)}/roster`,
+    `${src.espnBase}/teams/${encodeURIComponent(teamId)}?enable=roster`
+  ];
+
+  for (const url of endpoints) {
+    try {
+      const data = await fetchPublicCached(url);
+      const players = extractRosterFromPayload(data, teamId, sportKey);
+      if (players.length > 0) return players;
+    } catch {
+      // Try next endpoint variant
+    }
   }
-  return flattenEspnAthletes(data?.athletes || data?.team?.athletes || [])
-    .filter(a => a && (a.displayName || a.fullName || a.name))
-    .map(a => ({
-      id: String(a.id || ""),
-      name: a.displayName || a.fullName || a.name,
-      position: a.position?.abbreviation || a.position?.name || "Player",
-      team_id: String(teamId),
-      team_name: data?.team?.displayName || "",
-      sport: sportKey
-    }));
+  return [];
 }
 
 async function searchPlayersAcrossTeams(sportKey, query) {
@@ -226,3 +273,32 @@ async function fetchAllNflPlayers(forceRefresh = false) {
   return allPlayers;
 }
 
+async function diagnoseNflRosterFetch() {
+  const src = FREE_SPORT_SOURCES.nfl;
+  const teams = await fetchEspnTeams("nfl", "");
+  const sampleTeam = teams[0];
+  if (!sampleTeam) {
+    return { teamsCount: 0, error: "No NFL teams returned from /teams" };
+  }
+
+  const rosterUrl = `${src.espnBase}/teams/${encodeURIComponent(sampleTeam.id)}/roster`;
+  let rawJson = null;
+  let fetchError = null;
+  try {
+    rawJson = await fetchPublicCached(rosterUrl);
+  } catch (err) {
+    fetchError = String(err?.message || err);
+  }
+
+  const extracted = rawJson ? extractRosterFromPayload(rawJson, sampleTeam.id, "nfl") : [];
+
+  return {
+    teamsCount: teams.length,
+    sampleTeam: sampleTeam.name,
+    rosterUrl,
+    fetchError,
+    topLevelKeys: rawJson ? Object.keys(rawJson) : [],
+    extractedCount: extracted.length,
+    samplePlayer: extracted[0]?.name || null
+  };
+}
