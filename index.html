@@ -15,6 +15,16 @@
     document.getElementById("testBtn").onclick = function () {
       document.getElementById("out").textContent = "TAP WORKS! " + new Date().toLocaleTimeString();
     };
-  </script>
+ window.addEventListener("error", (e) => {
+  const el = document.getElementById("playerResult") || document.getElementById("teamResult") || document.getElementById("healthResult");
+  if (el) el.textContent = "PAGE ERROR: " + e.message + " @" + e.lineno;
+});
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const target = document.getElementById("playerResult") || document.getElementById("teamResult") || document.getElementById("healthResult");
+  if (target) target.textContent = "Document caught click on #" + (btn.id || btn.textContent.trim());
+});
+ </script>
 </body>
 </html>
