@@ -958,13 +958,14 @@ const adjEl = document.getElementById("ouAdj");
 const box = document.getElementById("ouResults");
 if(!lineEl || !sampleEl || !adjEl || !box) return;
 
+try{
 const line = Number(lineEl.value);
 const sampleMode = sampleEl.value;
 const oppKey = oppEl?.value || upcomingGameContext.opponentCode || "neutral";
 const manualAdj = Number(adjEl.value) || 0;
 
 if(!Number.isFinite(line) || line < 0){
-box.textContent = "Enter a valid points line (0 or higher).";
+box.innerHTML = '<p class="note">Enter a valid points line (0 or higher).</p>';
 return;
 }
 
@@ -977,8 +978,24 @@ const games = sampleMode === "all"
 
 const ptsVals = games.map(g => getGameStatValue(g, "pts")).filter(Number.isFinite);
 if(!ptsVals.length){
-box.textContent = "No points game data available for this sample.";
+box.innerHTML = '<p class="note">No points game data available for this sample.</p>';
 return;
+}
+
+// ... your hit-rate, baseMean, splitInfo, autoInjuries, contextDelta,
+// ... totalAdj, adjMean, sd, z, and modelOverPct / modelUnderPct lines stay right here ...
+
+box.innerHTML =
+"<h3>"+escapeHTML(subjectName)+" vs. "+escapeHTML(opp.name)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
+"<p><strong>Sample Hit Rate ("+total+" games):</strong> Over "+hitOverPct+"% ("+overCount+") • Under "+hitUnderPct+"% ("+underCount+")"+(pushCount ? " • Push "+hitPushPct+"% ("+pushCount+")" : "")+"</p>"+
+"<p><strong>Matchup-Adjusted Avg:</strong> "+adjMean.toFixed(1)+" PTS (Base "+baseMean.toFixed(1)+", Shift "+shiftSign+totalAdj.toFixed(1)+")</p>"+
+"<p><strong>Model Likelihood (SD "+sd.toFixed(1)+"):</strong> "+
+'<span class="delta-up">Over '+modelOverPct+'%</span> • '+
+'<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
+'<p class="note">Automatically combines hit rate, team defense/pace ('+oppDefFactor.toFixed(2)+'x / '+paceFactor.toFixed(2)+'x), upcoming venue/rest, live injuries, manual adjustment, and normal-curve probability'+splitNote+injNote+ctxNote+'.</p>';
+}catch(err){
+box.innerHTML = '<p class="note">Could not calculate Over/Under: '+escapeHTML(err.message)+'</p>';
+}
 }
 
 let overCount = 0;
