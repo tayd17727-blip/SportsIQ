@@ -487,17 +487,32 @@ function checkHealth(){
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("teamSearchBtn")?.addEventListener("click", searchTeam);
-  document.getElementById("playerSearchBtn")?.addEventListener("click", searchPlayer);
-  document.getElementById("healthCheckBtn")?.addEventListener("click", checkHealth);
+  const teamBtn = document.getElementById("teamSearchBtn");
+  const playerBtn = document.getElementById("playerSearchBtn");
+  const healthBtn = document.getElementById("healthCheckBtn");
 
-  document.getElementById("team")?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") searchTeam();
-  });
-  document.getElementById("player")?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") searchPlayer();
-  });
+  if (teamBtn) {
+    teamBtn.addEventListener("click", () => {
+      document.getElementById("teamResult").textContent = "Button tapped! Searching...";
+      searchTeam();
+    });
+  }
+
+  if (playerBtn) {
+    playerBtn.addEventListener("click", () => {
+      document.getElementById("playerResult").textContent = "Button tapped! Searching...";
+      searchPlayer();
+    });
+  }
+
+  if (healthBtn) {
+    healthBtn.addEventListener("click", () => {
+      document.getElementById("healthResult").textContent = "Button tapped! Checking...";
+      checkHealth();
+    });
+  }
 });
+
 </script>
 </body>
 </html>
