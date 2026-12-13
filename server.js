@@ -208,11 +208,14 @@ app.get("/api/bigballs-player-search", async (req, res) => {
 app.get("/api/player/:id/gamelog", async (req, res) => {
   try {
     const playerId = encodeURIComponent(req.params.id);
+app.get("/api/player/:id/gamelog", async (req, res) => {
+  try {
+    const playerId = encodeURIComponent(req.params.id);
     const data = await bigBallsDb(`players/${playerId}/gamelog?limit=20`);
-    res.json(data);
+    return res.json(data);
   } catch (error) {
     console.error("Game log error:", error);
-    res.status(error.status || 500).json(
+    return res.status(error.status || 500).json(
       error.payload || { error: error.message || "Unable to retrieve player game log" }
     );
   }
