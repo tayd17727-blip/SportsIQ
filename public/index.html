@@ -52,6 +52,38 @@ details.panel > .panel-body{
   padding:0 18px 18px;
   border-top:1px solid #2b3f61
 }
+details.sub-panel{
+  background:#223450;
+  border-radius:10px;
+  margin:10px 0;
+  overflow:hidden
+}
+details.sub-panel > summary{
+  list-style:none;
+  cursor:pointer;
+  padding:12px 14px;
+  font-size:1.02rem;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  user-select:none
+}
+details.sub-panel > summary::-webkit-details-marker{display:none}
+details.sub-panel > summary::after{
+  content:"▾";
+  color:#69b6ff;
+  font-size:1rem;
+  transition:transform .2s ease
+}
+details.sub-panel[open] > summary::after{
+  transform:rotate(180deg)
+}
+details.sub-panel > .sub-body{
+  padding:0 14px 14px;
+  border-top:1px solid #334b70
+}
 input,button{
   font:inherit;
   padding:12px;
@@ -71,7 +103,8 @@ button:disabled{opacity:.5}
 .grid{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
-  gap:10px
+  gap:10px;
+  margin-top:10px
 }
 .two-col{
   display:grid;
@@ -131,7 +164,7 @@ button:disabled{opacity:.5}
   color:#69b6ff;
   margin-bottom:4px
 }
-table{width:100%;border-collapse:collapse}
+table{width:100%;border-collapse:collapse;margin-top:10px}
 td,th{
   padding:9px;
   border-bottom:1px solid #40516b;
@@ -204,24 +237,48 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
   <div class="panel-body">
     <div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p></div>
 
-    <h3>Last 5 Games</h3>
-    <div id="last5" class="grid"></div>
+    <details class="sub-panel" open>
+      <summary>Last 5 Games</summary>
+      <div class="sub-body">
+        <div id="last5" class="grid"></div>
+      </div>
+    </details>
 
-    <h3>Last 10 Games</h3>
-    <div id="last10" class="grid"></div>
+    <details class="sub-panel">
+      <summary>Last 10 Games</summary>
+      <div class="sub-body">
+        <div id="last10" class="grid"></div>
+      </div>
+    </details>
 
-    <h3>Available Game Averages</h3>
-    <div id="season" class="grid"></div>
+    <details class="sub-panel">
+      <summary>Available Game Averages</summary>
+      <div class="sub-body">
+        <div id="season" class="grid"></div>
+      </div>
+    </details>
 
-    <h3>Performance Consistency</h3>
-    <p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
-    <div id="consistency" class="grid"></div>
+    <details class="sub-panel" open>
+      <summary>Performance Consistency</summary>
+      <div class="sub-body">
+        <p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
+        <div id="consistency" class="grid"></div>
+      </div>
+    </details>
 
-    <h3>Recent Trends</h3>
-    <div id="trends" class="grid"></div>
+    <details class="sub-panel">
+      <summary>Recent Trends</summary>
+      <div class="sub-body">
+        <div id="trends" class="grid"></div>
+      </div>
+    </details>
 
-    <h3>Recent Game Log</h3>
-    <div id="games"></div>
+    <details class="sub-panel">
+      <summary>Recent Game Log</summary>
+      <div class="sub-body">
+        <div id="games"></div>
+      </div>
+    </details>
   </div>
 </details>
 
