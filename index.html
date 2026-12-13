@@ -115,6 +115,18 @@ Sports statistics, player performance and team matchup analysis.
 <pre id="healthResult">Not checked yet.</pre>
 </section>
 
+<section>
+  <h2>Quick Test Links</h2>
+  <p class="note">Tap any route below to test live responses directly:</p>
+  <ul>
+    <li><a href="/injury-center.html" style="color:#69b6ff">Open Injury Center Page</a></li>
+    <li><a href="/api/health" target="_blank" style="color:#69b6ff">Test /api/health</a></li>
+    <li><a href="/api/injuries/nba" target="_blank" style="color:#69b6ff">Test /api/injuries/nba (Statyx)</a></li>
+    <li><a href="/api/bigballs-player-search?name=Maxey" target="_blank" style="color:#69b6ff">Test Player Search (Maxey)</a></li>
+    <li><a href="/api/team-search?name=Lakers" target="_blank" style="color:#69b6ff">Test Team Search (Lakers)</a></li>
+  </ul>
+</section>
+
 </main>
 
 <script>
@@ -191,7 +203,6 @@ async function loadAnalysis(player){
   const section=document.getElementById("analysisSection");
   section.hidden=false;
 
-  // Clear previous player's information immediately
   document.getElementById("playerInfo").textContent=
     "Loading analysis for "+player.name+"...";
 
