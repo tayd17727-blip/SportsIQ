@@ -157,7 +157,8 @@ border-radius:10px
 display:block;
 margin-top:8px
 }
-.matchup-box select{
+.matchup-box select,
+.matchup-box input{
 width:100%;
 padding:10px;
 background:#f4f7fb;
@@ -397,6 +398,34 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 </details>
 
 <details class="panel">
+<summary>Over / Under Points Likelihood</summary>
+<div class="panel-body">
+<p class="note">Estimates how likely a player is to finish Over or Under a points threshold using past game hit rates and average/SD distribution.</p>
+
+<div class="two-col">
+<div class="matchup-box">
+<h3>Points Line & Sample</h3>
+
+<label for="ouLine">Points Threshold (Line)</label>
+<input id="ouLine" type="number" step="0.5" min="0" value="24.5" oninput="updateOverUnder()">
+
+<label for="ouSample">Game Sample</label>
+<select id="ouSample" onchange="updateOverUnder()">
+<option value="all" selected>All Available Games</option>
+<option value="10">Last 10 Games</option>
+<option value="5">Last 5 Games</option>
+</select>
+
+<label for="ouAdj">Matchup / Pace Adjustment (+/- pts)</label>
+<input id="ouAdj" type="number" step="0.5" value="0" oninput="updateOverUnder()">
+</div>
+
+<div id="ouResults" class="matchup-box"></div>
+</div>
+</div>
+</details>
+
+<details class="panel">
 <summary>Future Predictions</summary>
 <div class="panel-body">
 <p class="note">Estimate upcoming performance using recent averages, trend momentum, and a manual adjustment.</p>
@@ -596,6 +625,76 @@ if(vals.length < 2) return null;
 const mean = calcMean(vals);
 const variance = vals.reduce((acc,v)=>acc + Math.pow(v - mean, 2), 0) / vals.length;
 return Math.sqrt(variance);
+}
+
+function normalCDF(x){
+const sign = x < 0 ? -1 : 1;
+const absX = Math.abs(x) / Math.SQRT2;
+const t = 1 / (1 + 0.3275911 * absX);
+const a1 = 0.254829592;
+const a2 = -0.284496736;
+const a3 = 1.421413741;
+const a4 = -1.453152027;
+const a5 = 1.061405429;
+const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-absX * absX);
+return 0.5 * (1 + sign * erf);
+}
+
+function updateOverUnder(){
+const line = Number(document.getElementById("ouLine").value);
+const sampleMode = document.getElementById("ouSample").value;
+const adj = Number(document.getElementById("ouAdj").value) || 0;
+const box = document.getElementById("ouResults");
+
+if(!Number.isFinite(line) || line < 0){
+box.textContent = "Enter a valid points line (0 or higher).";
+return;
+}
+
+const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
+? currentGamesList
+: sampleGames;
+const games = sampleMode === "all"
+? sourceGames
+: sourceGames.slice(0, Number(sampleMode));
+
+const ptsVals = games.map(g => getGameStatValue(g, "pts")).filter(Number.isFinite);
+if(!ptsVals.length){
+box.textContent = "No points game data available for this sample.";
+return;
+}
+
+let overCount = 0;
+let underCount = 0;
+let pushCount = 0;
+
+ptsVals.forEach(p => {
+if(p > line) overCount++;
+else if(p < line) underCount++;
+else pushCount++;
+});
+
+const total = ptsVals.length;
+const hitOverPct = ((overCount / total) * 100).toFixed(1);
+const hitUnderPct = ((underCount / total) * 100).toFixed(1);
+const hitPushPct = ((pushCount / total) * 100).toFixed(1);
+
+const mean = calcMean(ptsVals) + adj;
+const sdRaw = calcSD(ptsVals);
+const sd = sdRaw && sdRaw > 0.5 ? sdRaw : 5.5;
+const z = (line - mean) / sd;
+const modelUnderPct = (normalCDF(z) * 100).toFixed(1);
+const modelOverPct = (100 - Number(modelUnderPct)).toFixed(1);
+
+const subjectName = latestAnalysisData?.playerName || "Sample Player";
+
+box.innerHTML =
+"<h3>"+escapeHTML(subjectName)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
+"<p><strong>Sample Hit Rate ("+total+" games):</strong> Over "+hitOverPct+"% ("+overCount+") • Under "+hitUnderPct+"% ("+underCount+")"+(pushCount ? " • Push "+hitPushPct+"% ("+pushCount+")" : "")+"</p>"+
+"<p><strong>Model Likelihood (Adj. Avg "+mean.toFixed(1)+" / SD "+sd.toFixed(1)+"):</strong> "+
+'<span class="delta-up">Over '+modelOverPct+'%</span> • '+
+'<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
+'<p class="note">Combines historical game hit rate with normal-curve probability from adjusted mean and SD.</p>';
 }
 
 function computeWindowMapFromGames(games, limit){
@@ -933,6 +1032,7 @@ ast:data.recentTrend?.assists
 }, null);
 
 renderGames(gamesList);
+updateOverUnder();
 
 }catch(error){
 document.getElementById("playerInfo").textContent =
@@ -1169,6 +1269,7 @@ renderStats("trends", sampleTrends, null);
 renderGames(sampleGames);
 updateMatchup();
 updatePlayerVsPlayer();
+updateOverUnder();
 updatePrediction();
 </script>
 </body>
