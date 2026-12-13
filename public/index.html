@@ -735,18 +735,93 @@ function updateOverUnder(){
 const lineEl = document.getElementById("ouLine");
 const sampleEl = document.getElementById("ouSample");
 const oppEl = document.getElementById("ouOpponent");
+const customToggleEl = document.getElementById("ouCustomShiftToggle");
 const adjEl = document.getElementById("ouAdj");
 const box = document.getElementById("ouResults");
-if(!lineEl || !sampleEl || !adjEl || !box) return;
+if(!lineEl || !sampleEl || !box) return;
 
 const line = Number(lineEl.value);
 const sampleMode = sampleEl.value;
 const oppKey = oppEl?.value || "neutral";
-const manualAdj = Number(adjEl.value) || 0;
+const customEnabled = Boolean(customToggleEl?.checked);
+const customShift = customEnabled ? (Number(adjEl?.value) || 0) : 0;
 
 if(!Number.isFinite(line) || line < 0){
 box.textContent = "Enter a valid points line (0 or higher).";
 return;
+}
+
+const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
+? currentGamesList
+: sampleGames;
+const games = sampleMode === "all"
+? sourceGames
+: sourceGames.slice(0, Number(sampleMode));
+
+const ptsVals = games.map(g => getGameStatValue(g, "pts")).filter(Number.isFinite);
+if(!ptsVals.length){
+box.textContent = "No points game data available for this sample.";
+return;
+}
+
+let overCount = 0;
+let underCount = 0;
+let pushCount = 0;
+
+ptsVals.forEach(p => {
+if(p > line) overCount++;
+else if(p < line) underCount++;
+else pushCount++;
+});
+
+const total = ptsVals.length;
+const hitOverPct = ((overCount / total) * 100).toFixed(1);
+const hitUnderPct = ((underCount / total) * 100).toFixed(1);
+const hitPushPct = ((pushCount / total) * 100).toFixed(1);
+
+const baseMean = calcMean(ptsVals);
+const opp = ouOpponentFactors[oppKey] || ouOpponentFactors.neutral;
+const oppDefFactor = Number(opp.defFactor) || 1;
+const paceFactor = Number(opp.paceFactor) || 1;
+
+const splitInfo = getOpponentSplitStats(sourceGames, oppKey, baseMean);
+const splitDelta = splitInfo ? splitInfo.splitDelta : 0;
+const formInfo = getFormMomentumAdjustment(games, baseMean);
+const schedInfo = getScheduleContextAdjustment(games, baseMean);
+const injInfo = getInjuryContextAdjustment(oppKey, baseMean);
+
+const extraAutoDelta = Number((formInfo.delta + schedInfo.delta + injInfo.delta).toFixed(2));
+const autoShift = getAutoMatchupAdjustment(baseMean, oppDefFactor, paceFactor, splitDelta, extraAutoDelta);
+const totalShift = Number((autoShift + customShift).toFixed(2));
+const adjMean = Math.max(0, baseMean + totalShift);
+
+const sdRaw = calcSD(ptsVals);
+const sd = sdRaw && sdRaw > 0.5 ? sdRaw : 5.5;
+const z = (line - adjMean) / sd;
+const modelUnderPct = (normalCDF(z) * 100).toFixed(1);
+const modelOverPct = (100 - Number(modelUnderPct)).toFixed(1);
+
+const subjectName = latestAnalysisData?.playerName || "Sample Player";
+const totalSign = totalShift >= 0 ? "+" : "";
+const autoSign = autoShift >= 0 ? "+" : "";
+const customSign = customShift >= 0 ? "+" : "";
+
+const detailParts = [
+"Def/Pace (" + oppDefFactor.toFixed(2) + "x / " + paceFactor.toFixed(2) + "x)",
+formInfo.note,
+schedInfo.note,
+injInfo.note,
+splitInfo ? "vs. " + oppKey.toUpperCase() + " (" + splitInfo.gamesCount + "g): " + splitInfo.h2hAvg.toFixed(1) + " PPG" : ""
+].filter(Boolean);
+
+box.innerHTML =
+"<h3>"+escapeHTML(subjectName)+" vs. "+escapeHTML(opp.name)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
+"<p><strong>Sample Hit Rate ("+total+" games):</strong> Over "+hitOverPct+"% ("+overCount+") • Under "+hitUnderPct+"% ("+underCount+")"+(pushCount ? " • Push "+hitPushPct+"% ("+pushCount+")" : "")+"</p>"+
+"<p><strong>Matchup-Adjusted Avg:</strong> "+adjMean.toFixed(1)+" PTS (Base "+baseMean.toFixed(1)+", Total Shift "+totalSign+totalShift.toFixed(1)+" • Auto "+autoSign+autoShift.toFixed(1)+(customEnabled ? ", Custom "+customSign+customShift.toFixed(1) : "")+")</p>"+
+"<p><strong>Model Likelihood (SD "+sd.toFixed(1)+"):</strong> "+
+'<span class="delta-up">Over '+modelOverPct+'%</span> • '+
+'<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
+'<p class="note">Auto context: '+escapeHTML(detailParts.join(" • ") || "Neutral baseline")+'.</p>';
 }
 
 const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
