@@ -70,8 +70,6 @@ button:disabled{opacity:.5}
   background:#f4f7fb;
   color:#071525
 }
-
-}
 .stat{
   background:#263b59;
   padding:14px;
@@ -178,7 +176,6 @@ Sports statistics, player performance and team matchup analysis.
 </section>
 
 <section>
-<section>
   <h2>Player vs. Opponent Matchup Analysis</h2>
   <p class="note">Interactive sample matchup comparison — fictional sample figures.</p>
 
@@ -208,10 +205,68 @@ Sports statistics, player performance and team matchup analysis.
 </section>
 
 <section>
-<h2>API Status</h2>
-<button onclick="checkHealth()">Check SportsIQ Server</button>
-<pre id="healthResult">Not checked yet.</pre>
+  <h2>Player vs. Player Comparison</h2>
+  <p class="note">Compare two players side by side (uses loaded player stats when available, or sample baselines).</p>
+
+  <div class="two-col">
+    <div class="matchup-box">
+      <h3>Select Players</h3>
+
+      <label for="pvpPlayerA">Player A</label>
+      <select id="pvpPlayerA" onchange="updatePlayerVsPlayer()">
+        <option value="loaded">Loaded Player (Analysis)</option>
+        <option value="player1" selected>Tyrese Maxey (Sample)</option>
+        <option value="player2">Joel Embiid (Sample)</option>
+        <option value="player3">Jalen Brunson (Sample)</option>
+      </select>
+
+      <label for="pvpPlayerB">Player B</label>
+      <select id="pvpPlayerB" onchange="updatePlayerVsPlayer()">
+        <option value="loaded">Loaded Player (Analysis)</option>
+        <option value="player1">Tyrese Maxey (Sample)</option>
+        <option value="player2" selected>Joel Embiid (Sample)</option>
+        <option value="player3">Jalen Brunson (Sample)</option>
+      </select>
+    </div>
+
+    <div id="pvpResults" class="matchup-box"></div>
+  </div>
 </section>
+
+<section>
+  <h2>Future Predictions</h2>
+  <p class="note">Estimate upcoming performance using recent averages, trend momentum, and a manual adjustment.</p>
+
+  <div class="two-col">
+    <div class="matchup-box">
+      <h3>Prediction Inputs</h3>
+
+      <label for="predSource">Stat Source</label>
+      <select id="predSource" onchange="updatePrediction()">
+        <option value="loaded">Loaded Player (Last 5 / Season Avg)</option>
+        <option value="custom" selected>Custom / Sample Baseline</option>
+      </select>
+
+      <label for="predStat">Stat Category</label>
+      <select id="predStat" onchange="updatePrediction()">
+        <option value="pts" selected>Points</option>
+        <option value="reb">Rebounds</option>
+        <option value="ast">Assists</option>
+        <option value="fg3m">3-Pointers</option>
+      </select>
+
+      <label for="predBase">Baseline Average</label>
+      <input id="predBase" type="number" step="0.1" value="25.8" oninput="updatePrediction()">
+
+      <label for="predAdj">Matchup / Pace Adjustment (+/-)</label>
+      <input id="predAdj" type="number" step="0.5" value="0" oninput="updatePrediction()">
+    </div>
+
+    <div id="predResults" class="matchup-box"></div>
+  </div>
+</section>
+
+<section>
 <h2>API Status</h2>
 <button onclick="checkHealth()">Check SportsIQ Server</button>
 <pre id="healthResult">Not checked yet.</pre>
@@ -241,6 +296,8 @@ const stats = {
   fg3m:"3-Pointers",
   turnovers:"Turnovers"
 };
+
+let latestAnalysisData = null;
 
 async function getJSON(url){
   const response = await fetch(url);
@@ -388,6 +445,10 @@ async function loadAnalysis(player){
     const data=await getJSON(
       "/api/player/"+encodeURIComponent(player.id)+"/analysis"
     );
+
+    latestAnalysisData = Object.assign({}, data, { playerName: player.name });
+    updatePlayerVsPlayer();
+    updatePrediction();
 
     document.getElementById("playerInfo").innerHTML=
       "<h3>"+escapeHTML(player.name)+"</h3>"+
@@ -546,8 +607,106 @@ function updateMatchup(){
   `;
 }
 
-updateMatchup();
-</script>
+function getPlayerComparisonPool(){
+  const pool = {
+    player1:{
+      name:"Tyrese Maxey (Sample)",
+      pts:25.8,
+      reb:3.7,
+      ast:6.2,
+      fg3m:3.1
+    },
+    player2:{
+      name:"Joel Embiid (Sample)",
+      pts:31.4,
+      reb:10.8,
+      ast:5.4,
+      fg3m:1.3
+    },
+    player3:{
+      name:"Jalen Brunson (Sample)",
+      pts:27.2,
+      reb:3.9,
+      ast:6.8,
+      fg3m:2.7
+    }
+  };
 
+  if(latestAnalysisData && latestAnalysisData.availableGameAverage){
+    const avg = latestAnalysisData.availableGameAverage;
+    pool.loaded = {
+      name: (latestAnalysisData.playerName || "Loaded Player") + " (Live Avg)",
+      pts: Number(avg.pts) || 0,
+      reb: Number(avg.reb) || 0,
+      ast: Number(avg.ast) || 0,
+      fg3m: Number(avg.fg3m) || 0
+    };
+  }
+
+  return pool;
+}
+
+function updatePlayerVsPlayer(){
+  const pool = getPlayerComparisonPool();
+  const keyA = document.getElementById("pvpPlayerA").value;
+  const keyB = document.getElementById("pvpPlayerB").value;
+
+  const a = pool[keyA] || pool.player1;
+  const b = pool[keyB] || pool.player2;
+
+  const rows = [
+    ["Points", a.pts, b.pts],
+    ["Rebounds", a.reb, b.reb],
+    ["Assists", a.ast, b.ast],
+    ["3-Pointers", a.fg3m, b.fg3m]
+  ].map(([label, valA, valB]) => {
+    const diff = (Number(valA) - Number(valB)).toFixed(1);
+    const sign = diff > 0 ? "+" : "";
+    return `<p><strong>${label}:</strong> ${Number(valA).toFixed(1)} vs. ${Number(valB).toFixed(1)} <em>(${sign}${diff})</em></p>`;
+  }).join("");
+
+  document.getElementById("pvpResults").innerHTML = `
+    <h3>${escapeHTML(a.name)} vs. ${escapeHTML(b.name)}</h3>
+    ${rows}
+  `;
+}
+
+function updatePrediction(){
+  const source = document.getElementById("predSource").value;
+  const statKey = document.getElementById("predStat").value;
+  const baseInput = document.getElementById("predBase");
+  const adj = Number(document.getElementById("predAdj").value) || 0;
+
+  if(source === "loaded" && latestAnalysisData?.availableGameAverage){
+    const liveVal = Number(latestAnalysisData.availableGameAverage[statKey]);
+    if(Number.isFinite(liveVal)){
+      baseInput.value = liveVal.toFixed(1);
+    }
+  }
+
+  const base = Number(baseInput.value);
+  if(!Number.isFinite(base)){
+    document.getElementById("predResults").textContent = "Enter a valid baseline number.";
+    return;
+  }
+
+  const projected = Math.max(0, base + adj);
+  const lowRange = Math.max(0, projected * 0.85).toFixed(1);
+  const highRange = (projected * 1.15).toFixed(1);
+  const statLabel = stats[statKey] || statKey;
+
+  document.getElementById("predResults").innerHTML = `
+    <h3>Projected ${escapeHTML(statLabel)}: ${projected.toFixed(1)}</h3>
+    <p><strong>Baseline Used:</strong> ${base.toFixed(1)}</p>
+    <p><strong>Adjustment:</strong> ${adj >= 0 ? "+" : ""}${adj.toFixed(1)}</p>
+    <p><strong>Estimated Range:</strong> ${lowRange} – ${highRange}</p>
+    <p class="note">Estimate based on selected baseline and adjustment—not an official forecast.</p>
+  `;
+}
+
+updateMatchup();
+updatePlayerVsPlayer();
+updatePrediction();
+</script>
 </body>
 </html>
