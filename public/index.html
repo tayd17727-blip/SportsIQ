@@ -752,6 +752,27 @@ source: "inferred"
 };
 }
 
+function estimateTeammateUsageShare(rec){
+const rawUsg = Number(rec.usage_rate ?? rec.usg_pct ?? rec.usg ?? rec.usage);
+if(Number.isFinite(rawUsg)){
+const normalizedUsg = rawUsg > 1 ? rawUsg / 100 : rawUsg;
+return Math.max(0.15, Math.min(1.0, normalizedUsg / 0.25));
+}
+const rawMin = parseMinutesOrNumber(rec.avg_minutes ?? rec.minutes_per_game ?? rec.mpg ?? rec.min);
+const rawPts = Number(rec.ppg ?? rec.points_per_game ?? rec.avg_points);
+const status = String(rec.status || rec.injury_status || "").toLowerCase();
+const statusMult = status.includes("out") ? 1.0 : status.includes("doubtful") ? 0.72 : status.includes("questionable") ? 0.45 : 0.6;
+
+let share = 0.55;
+if(Number.isFinite(rawMin)){
+share = Math.max(0.2, Math.min(1.0, rawMin / 32));
+}
+if(Number.isFinite(rawPts)){
+share = Math.max(0.2, Math.min(1.0, (share * 0.6) + ((rawPts / 24) * 0.4)));
+}
+return Number(Math.max(0.15, Math.min(1.0, share * statusMult)).toFixed(2));
+}
+
 function getAutomaticInjuries(player, oppKey){
 if(!Array.isArray(liveInjuryRecords) || !liveInjuryRecords.length) return [];
 const playerNameLower = String(player?.name || "").toLowerCase();
@@ -768,43 +789,70 @@ const sameTeam = Boolean(playerTeamLower && recTeam && (recTeam.includes(playerT
 const sameOpp = Boolean(oppShortLower && recTeam && recTeam.includes(oppShortLower));
 return sameTeam || sameOpp;
 })
-.slice(0, 5)
+.slice(0, 6)
 .map(rec => {
 const name = rec.player || rec.player_name || rec.name || "Injured Player";
 const recTeam = String(rec.team || rec.team_name || rec.opponent || "").toLowerCase();
-const status = String(rec.status || rec.injury_status || "").toLowerCase();
 const isOpp = Boolean(oppShortLower && recTeam.includes(oppShortLower));
-const severity = status.includes("out") ? 0.75 : status.includes("doubtful") ? 0.55 : 0.35;
+const usageShare = estimateTeammateUsageShare(rec);
 return {
 name: name + (rec.status ? " (" + rec.status + ")" : ""),
+rawName: name.toLowerCase(),
 role: isOpp ? "opp_defender_out" : "teammate_out",
-impact: Math.max(2, Math.round(severity * 10))
+usageShare,
+impact: Math.max(2, Math.min(10, Math.round(usageShare * 10)))
 };
 });
 }
 
-function getOpponentSplitStats(gamesList, oppKey, baseMean){
-if(!Array.isArray(gamesList) || !gamesList.length || oppKey === "neutral") return null;
-const target = normalizeTeamCode(oppKey);
-const matchedPts = gamesList
-.filter(g => normalizeTeamCode(g.opponent || g.opp || g.team_abbreviation || g.opponent_abbr) === target)
-.map(g => getGameStatValue(g, "pts"))
+function getStatRoleMultiplier(statKey, role){
+const key = String(statKey || "pts").toLowerCase();
+const weightsByStat = {
+pts: { teammate_out: 0.14, opp_defender_out: 0.08 },
+fg3a: { teammate_out: 0.15, opp_defender_out: 0.06 },
+fg3m: { teammate_out: 0.13, opp_defender_out: 0.07 },
+ast: { teammate_out: 0.16, opp_defender_out: 0.04 },
+reb: { teammate_out: 0.07, opp_defender_out: 0.10 },
+min: { teammate_out: 0.11, opp_defender_out: 0.02 },
+stl: { teammate_out: 0.06, opp_defender_out: 0.05 },
+blk: { teammate_out: 0.05, opp_defender_out: 0.06 },
+tov: { teammate_out: 0.12, opp_defender_out: 0.04 }
+};
+const statCfg = weightsByStat[key] || weightsByStat.pts;
+return statCfg[role] ?? 0.08;
+}
+
+function getHistoricalTeammateOutSplit(gamesList, injuriesList, statKey, baseAvg){
+if(!Array.isArray(gamesList) || !gamesList.length || !Array.isArray(injuriesList) || !injuriesList.length || !Number.isFinite(baseAvg)){
+return null;
+}
+const teammateNames = injuriesList
+.filter(i => i.role === "teammate_out" && i.rawName)
+.map(i => i.rawName);
+if(!teammateNames.length) return null;
+
+const matchedVals = gamesList
+.filter(g => {
+const outField = g.out_players ?? g.injured_teammates ?? g.teammates_out ?? g.missing_players ?? g.lineup_out ?? "";
+const outText = Array.isArray(outField) ? outField.join(" ").toLowerCase() : String(outField).toLowerCase();
+return outText && teammateNames.some(tName => outText.includes(tName));
+})
+.map(g => getGameStatValue(g, statKey))
 .filter(Number.isFinite);
 
-if(!matchedPts.length) return null;
-const h2hAvg = calcMean(matchedPts);
-if(h2hAvg === null || !Number.isFinite(baseMean)) return null;
+if(!matchedVals.length) return null;
+const splitAvg = calcMean(matchedVals);
+if(splitAvg === null) return null;
 
-const h2hWeight = 0.25;
-const splitDelta = (h2hAvg - baseMean) * h2hWeight;
+const splitWeight = Math.min(0.6, 0.25 + (matchedVals.length * 0.07));
 return {
-gamesCount: matchedPts.length,
-h2hAvg,
-splitDelta
+gamesCount: matchedVals.length,
+splitAvg,
+delta: Number(((splitAvg - baseAvg) * splitWeight).toFixed(2))
 };
 }
 
-function getInjuryAdjustment(baseAvg, injuriesList){
+function getInjuryAdjustment(baseAvg, injuriesList, statKey = "pts", gamesList = currentGamesList){
 if(!Number.isFinite(baseAvg) || !Array.isArray(injuriesList) || !injuriesList.length){
 return { delta: 0, summary: "None" };
 }
@@ -812,21 +860,33 @@ let rawFactorShift = 0;
 const labels = [];
 
 injuriesList.forEach(item => {
-const weight = Math.min(10, Math.max(1, Number(item.impact) || 5)) / 10;
+const share = Number.isFinite(Number(item.usageShare))
+? Math.max(0.1, Math.min(1.0, Number(item.usageShare)))
+: Math.max(0.1, Math.min(1.0, (Number(item.impact) || 5) / 10));
+const baseStatRate = getStatRoleMultiplier(statKey, item.role);
+const shift = baseStatRate * share;
+rawFactorShift += shift;
 if(item.role === "teammate_out"){
-const shift = 0.10 * weight;
-rawFactorShift += shift;
-labels.push(item.name + " (Teammate +" + (shift * 100).toFixed(1) + "%)");
+labels.push(item.name + " [USG " + Math.round(share * 100) + "% +" + (shift * 100).toFixed(1) + "%]");
 }else if(item.role === "opp_defender_out"){
-const shift = 0.07 * weight;
-rawFactorShift += shift;
-labels.push(item.name + " (Opp +" + (shift * 100).toFixed(1) + "%)");
+labels.push(item.name + " [Opp +" + (shift * 100).toFixed(1) + "%]");
 }
 });
 
-const cappedShift = Math.max(-0.35, Math.min(0.35, rawFactorShift));
+const cappedShift = Math.max(-0.35, Math.min(0.45, rawFactorShift));
+const usageDelta = baseAvg * cappedShift;
+const splitInfo = getHistoricalTeammateOutSplit(gamesList, injuriesList, statKey, baseAvg);
+
+let totalDelta = usageDelta;
+if(splitInfo){
+totalDelta = Number(((usageDelta * 0.65) + (splitInfo.delta * 0.35)).toFixed(2));
+labels.push("Split (" + splitInfo.gamesCount + "g avg " + splitInfo.splitAvg.toFixed(1) + ")");
+}else{
+totalDelta = Number(usageDelta.toFixed(2));
+}
+
 return {
-delta: Number((baseAvg * cappedShift).toFixed(2)),
+delta: totalDelta,
 summary: labels.join(", ")
 };
 }
@@ -847,12 +907,14 @@ if(!Number.isFinite(baseAvg)) return manualAdj;
 const oppKey = extraOptions.opponentCode || upcomingGameContext.opponentCode || "neutral";
 const venue = extraOptions.venue ?? upcomingGameContext.venue ?? "neutral";
 const rest = extraOptions.rest ?? upcomingGameContext.rest ?? "normal";
+const statKey = extraOptions.statKey || "pts";
+const gamesList = extraOptions.gamesList ?? currentGamesList;
 const injuries = extraOptions.injuries ?? getAutomaticInjuries(latestAnalysisData, oppKey);
 
 const combinedFactor = oppDefFactor * paceFactor;
 const autoDelta = baseAvg * (combinedFactor - 1);
 const contextDelta = baseAvg * getContextFactorShift(venue, rest);
-const injuryInfo = getInjuryAdjustment(baseAvg, injuries);
+const injuryInfo = getInjuryAdjustment(baseAvg, injuries, statKey, gamesList);
 return Number((autoDelta + splitDelta + contextDelta + injuryInfo.delta + manualAdj).toFixed(2));
 }
 
@@ -941,13 +1003,15 @@ const paceFactor = Number(opp.paceFactor) || 1;
 const splitInfo = getOpponentSplitStats(sourceGames, oppKey, baseMean);
 const splitDelta = splitInfo ? splitInfo.splitDelta : 0;
 const autoInjuries = getAutomaticInjuries(latestAnalysisData, oppKey);
-const injuryInfo = getInjuryAdjustment(baseMean, autoInjuries);
+const injuryInfo = getInjuryAdjustment(baseMean, autoInjuries, "pts", sourceGames);
 const contextDelta = Number((baseMean * getContextFactorShift(upcomingGameContext.venue, upcomingGameContext.rest)).toFixed(2));
 const totalAdj = getMatchupPointsAdjustment(baseMean, oppDefFactor, paceFactor, manualAdj, splitDelta, {
 opponentCode: oppKey,
 venue: upcomingGameContext.venue,
 rest: upcomingGameContext.rest,
-injuries: autoInjuries
+injuries: autoInjuries,
+statKey: "pts",
+gamesList: sourceGames
 });
 const adjMean = Math.max(0, baseMean + totalAdj);
 
@@ -1504,11 +1568,13 @@ Number(o.paceFactor) || 1,
 opponentCode: opponentKey,
 venue: upcomingGameContext.venue,
 rest: upcomingGameContext.rest,
-injuries: autoInjuries
+injuries: autoInjuries,
+statKey: "pts",
+gamesList: currentGamesList
 }
 );
 const projectedPts = Math.max(0, Number((p.points + adjPts).toFixed(1)));
-const injInfo = getInjuryAdjustment(p.points, autoInjuries);
+const injInfo = getInjuryAdjustment(p.points, autoInjuries, "pts", currentGamesList);
 
 box.innerHTML =
 "<h3>"+escapeHTML(p.name)+" vs. "+escapeHTML(o.name)+"</h3>"+
@@ -1623,7 +1689,9 @@ Number(opp.paceFactor) || 1,
 opponentCode: oppKey,
 venue: upcomingGameContext.venue,
 rest: upcomingGameContext.rest,
-injuries: autoInjuries
+injuries: autoInjuries,
+statKey,
+gamesList: currentGamesList
 }
 );
 
