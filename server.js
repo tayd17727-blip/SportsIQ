@@ -3,23 +3,39 @@ const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.THESPORTSDB_V1_KEY || "123";
+const SPORTSDB_KEY = process.env.THESPORTSDB_V1_KEY || "123";
 
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/injury-center.html", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "injury-center.html"));
 });
 
-async function sportsDb(endpoint) {
-  const url = `https://www.thesportsdb.com/api/v1/json/${API_KEY}/${endpoint}`;
-  const response = await fetch(url);
+function validId(id) {
+  return /^\d+$/.test(String(id || "").trim());
+}
 
-  if (!response.ok) {
-    throw new Error(`TheSportsDB error: ${response.status}`);
+async function sportsDb(endpoint) {
+  const url = `https://www.thesportsdb.com/api/v1/json/${SPORTSDB_KEY}/${endpoint}`;
+  const response = await fetch(url);
+  const text = await response.text();
+
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { raw: text };
   }
 
-  return response.json();
+  if (!response.ok) {
+    const err = new Error(`TheSportsDB error: ${response.status}`);
+    err.status = response.status;
+    err.payload = data;
+    throw err;
+  }
+
+  return data;
 }
 
 async function bigBallsDb(endpoint) {
@@ -37,10 +53,18 @@ async function bigBallsDb(endpoint) {
     }
   });
 
-  const data = await response.json();
+  const text = await response.text();
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { raw: text };
+  }
 
   if (!response.ok) {
-    const err = new Error(data.error?.message || data.error || `BigBallsData error: ${response.status}`);
+    const err = new Error(
+      data?.error?.message || data?.error || data?.message || `BigBallsData error: ${response.status}`
+    );
     err.status = response.status;
     err.payload = data;
     throw err;
@@ -49,199 +73,56 @@ async function bigBallsDb(endpoint) {
   return data;
 }
 
-function validId(id) {
-  return /^\d+$/.test(String(id));
-}
-
-async function routeData(res, endpoint, label) {
+async function sendSportsDbRoute(res, endpoint, label) {
   try {
     const data = await sportsDb(endpoint);
-    res.json(data);
-  } catch (error) {
-    res.status(502).json({
-      error: `${label} lookup failed`,
-      detail: error.message
-    });
-  }
-}
-
-app.get("/api/health", (req, res) => {
-  res.json({ ok: true, app: "SportsIQ" });
-});
-
-// --- TheSportsDB Routes ---
-
-app.get("/api/team-search", async (req, res) => {
-  const name = String(req.query.name || "").trim();
-  if (!name) return res.status(400).json({ error: "Enter a team name." });
-
-  routeData(res, `searchteams.php?t=${encodeURIComponent(name)}`, "Team search");
-});
-
-app.get("/api/player-search", async (req, res) => {
-  const name = String(req.query.name || "").trim();
-  if (!name) return res.status(400).json({ error: "Enter a player name." });
-
-  routeData(res, `searchplayers.php?p=${encodeURIComponent(name)}`, "Player search");
-});
-
-app.get("/api/team/:id", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid team ID." });
-  }
-  routeData(res, `lookupteam.php?id=${req.params.id}`, "Team");
-});
-
-app.get("/api/team/:id/players", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid team ID." });
-  }
-  routeData(res, `lookup_all_players.php?id=${req.params.id}`, "Team roster");
-});
-
-app.get("/api/team/:id/recent", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid team ID." });
-  }
-  routeData(res, `eventslast.php?id=${req.params.id}`, "Recent events");
-});
-
-app.get("/api/team/:id/next", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid team ID." });
-  }
-  routeData(res, `eventsnext.php?id=${req.params.id}`, "Upcoming events");
-});
-
-app.get("/api/player/:id", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid player ID." });
-  }
-  routeData(res, `lookupplayer.php?id=${req.params.id}`, "Player");
-});
-
-app.get("/api/player/:id/stats", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid player ID." });
-  }
-  routeData(res, `lookupplayerstats.php?id=${req.params.id}`, "Player statistics");
-});
-
-app.get("/api/player/:id/results", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid player ID." });
-  }
-  routeData(res, `playerresults.php?id=${req.params.id}`, "Player results");
-});
-
-app.get("/api/event/:id/stats", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid event ID." });
-  }
-  routeData(res, `lookupeventstats.php?id=${req.params.id}`, "Event statistics");
-});
-
-app.get("/api/event/:id/results", (req, res) => {
-  if (!validId(req.params.id)) {
-    return res.status(400).json({ error: "Invalid event ID." });
-  }
-  routeData(res, `eventresults.php?id=${req.params.id}`, "Event results");
-});
-
-// --- Statyx NBA Injury Reports ---
-
-app.get("/api/injuries/nba", async (req, res) => {
-  const apiKey = process.env.STATYX_API_KEY;
-
-  if (!apiKey) {
-    return res.status(500).json({
-      error: "Statyx API key is not configured."
-    });
-  }
-
-  try {
-    const response = await fetch("https://api.statyx.io/v1/nba/injuries", {
-      headers: {
-        "x-api-key": apiKey,
-        Accept: "application/json"
-      }
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error: "Statyx injury service returned an error.",
-        details: result
-      });
-    }
-
-    res.json(result);
-  } catch (error) {
-    res.status(502).json({
-      error: "Unable to retrieve injury reports."
-    });
-  }
-});
-
-// --- BigBallsData Routes ---
-
-app.get("/api/bigballs-player-search", async (req, res) => {
-  try {
-    const name = String(req.query.name || "").trim();
-    if (!name) {
-      return res.status(400).json({ error: "Player name is required" });
-    }
-
-    const data = await bigBallsDb(
-      `players?name=${encodeURIComponent(name)}&sport=basketball`
-    );
-    res.json(data);
-  } catch (error) {
-    console.error("Player search error:", error);
-    res.status(error.status || 500).json(
-      error.payload || { error: error.message || "Unable to search players" }
-    );
-  }
-});
-
-app.get("/api/player/:id/gamelog", async (req, res) => {
-  try {
-    const playerId = encodeURIComponent(req.params.id);
-    const data = await bigBallsDb(`players/${playerId}/gamelog?limit=20`);
     return res.json(data);
   } catch (error) {
-    console.error("Game log error:", error);
-    return res.status(error.status || 500).json(
-      error.payload || { error: error.message || "Unable to retrieve player game log" }
+    return res.status(error.status || 502).json(
+      error.payload || {
+        error: `${label} lookup failed`,
+        detail: error.message
+      }
     );
   }
-});
+}
 
 function parseStatNum(val) {
   if (val === undefined || val === null || val === "") return NaN;
-  if (typeof val === "string" && val.includes(":")) {
-    const [m, s] = val.split(":").map(Number);
-    if (Number.isFinite(m) && Number.isFinite(s)) return m + s / 60;
+  if (typeof val === "number") return Number.isFinite(val) ? val : NaN;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (!trimmed || trimmed === "-") return NaN;
+    if (trimmed.includes(":")) {
+      const [m, s] = trimmed.split(":").map(Number);
+      if (Number.isFinite(m) && Number.isFinite(s)) return m + s / 60;
+    }
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : NaN;
   }
-  const n = Number(val);
-  return Number.isFinite(n) ? n : NaN;
+  return NaN;
 }
 
 function extractGameStat(game, key, aliases) {
   if (!game || typeof game !== "object") return NaN;
+  const sources = [game, game.stats, game.box_score, game.statistics].filter(
+    (obj) => obj && typeof obj === "object"
+  );
   const candidates = [key, ...(aliases[key] || [])];
-  for (const field of candidates) {
-    if (game[field] !== undefined && game[field] !== null && game[field] !== "") {
-      const parsed = parseStatNum(game[field]);
-      if (Number.isFinite(parsed)) return parsed;
+
+  for (const src of sources) {
+    for (const field of candidates) {
+      if (src[field] !== undefined && src[field] !== null && src[field] !== "") {
+        const parsed = parseStatNum(src[field]);
+        if (Number.isFinite(parsed)) return parsed;
+      }
     }
   }
   return NaN;
 }
 
 function avgOf(games, key, aliases, limit) {
-  const slice = limit ? games.slice(0, limit) : games;
+  const slice = typeof limit === "number" ? games.slice(0, limit) : games;
   const nums = slice.map((g) => extractGameStat(g, key, aliases)).filter(Number.isFinite);
   if (!nums.length) return null;
   return Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2));
@@ -255,21 +136,190 @@ function sdOf(games, key, aliases) {
   return Number(Math.sqrt(variance).toFixed(2));
 }
 
+function normalizeGamesArray(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  if (Array.isArray(payload?.games)) return payload.games;
+  if (Array.isArray(payload?.gamelog)) return payload.gamelog;
+  if (Array.isArray(payload?.results)) return payload.results;
+  if (Array.isArray(payload?.data?.games)) return payload.data.games;
+  return [];
+}
+
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    app: "SportsIQ",
+    env: {
+      hasBigBallsKey: Boolean(process.env.BIGBALLSDATA_API_KEY),
+      hasStatyxKey: Boolean(process.env.STATYX_API_KEY),
+      sportsDbKey: SPORTSDB_KEY
+    }
+  });
+});
+
+// --- TheSportsDB Routes ---
+
+app.get("/api/team-search", async (req, res) => {
+  const name = String(req.query.name || req.query.q || "").trim();
+  if (!name) return res.status(400).json({ error: "Enter a team name." });
+  return sendSportsDbRoute(res, `searchteams.php?t=${encodeURIComponent(name)}`, "Team search");
+});
+
+app.get("/api/player-search", async (req, res) => {
+  const name = String(req.query.name || req.query.q || "").trim();
+  if (!name) return res.status(400).json({ error: "Enter a player name." });
+  return sendSportsDbRoute(res, `searchplayers.php?p=${encodeURIComponent(name)}`, "Player search");
+});
+
+app.get("/api/team/:id", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid team ID." });
+  return sendSportsDbRoute(res, `lookupteam.php?id=${req.params.id}`, "Team");
+});
+
+app.get("/api/team/:id/players", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid team ID." });
+  return sendSportsDbRoute(res, `lookup_all_players.php?id=${req.params.id}`, "Team roster");
+});
+
+app.get("/api/team/:id/recent", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid team ID." });
+  return sendSportsDbRoute(res, `eventslast.php?id=${req.params.id}`, "Recent events");
+});
+
+app.get("/api/team/:id/next", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid team ID." });
+  return sendSportsDbRoute(res, `eventsnext.php?id=${req.params.id}`, "Upcoming events");
+});
+
+app.get("/api/player/:id", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid player ID." });
+  return sendSportsDbRoute(res, `lookupplayer.php?id=${req.params.id}`, "Player");
+});
+
+app.get("/api/player/:id/stats", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid player ID." });
+  return sendSportsDbRoute(res, `lookupplayerstats.php?id=${req.params.id}`, "Player statistics");
+});
+
+app.get("/api/player/:id/results", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid player ID." });
+  return sendSportsDbRoute(res, `playerresults.php?id=${req.params.id}`, "Player results");
+});
+
+app.get("/api/event/:id/stats", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid event ID." });
+  return sendSportsDbRoute(res, `lookupeventstats.php?id=${req.params.id}`, "Event statistics");
+});
+
+app.get("/api/event/:id/results", (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: "Invalid event ID." });
+  return sendSportsDbRoute(res, `eventresults.php?id=${req.params.id}`, "Event results");
+});
+
+// --- Statyx NBA Injury Reports ---
+
+app.get("/api/injuries/nba", async (req, res) => {
+  const apiKey = process.env.STATYX_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({ error: "Statyx API key is not configured." });
+  }
+
+  try {
+    const response = await fetch("https://api.statyx.io/v1/nba/injuries", {
+      headers: {
+        "x-api-key": apiKey,
+        Accept: "application/json"
+      }
+    });
+
+    const text = await response.text();
+    let result;
+    try {
+      result = text ? JSON.parse(text) : {};
+    } catch {
+      result = { raw: text };
+    }
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: "Statyx injury service returned an error.",
+        details: result
+      });
+    }
+
+    return res.json(result);
+  } catch (error) {
+    return res.status(502).json({
+      error: "Unable to retrieve injury reports.",
+      detail: error.message
+    });
+  }
+});
+
+// --- BigBallsData Routes ---
+
+app.get("/api/bigballs-player-search", async (req, res) => {
+  try {
+    const name = String(req.query.name || req.query.q || "").trim();
+    if (!name) {
+      return res.status(400).json({ error: "Player name is required" });
+    }
+
+    const data = await bigBallsDb(
+      `players?name=${encodeURIComponent(name)}&sport=basketball`
+    );
+    return res.json(data);
+  } catch (error) {
+    console.error("Player search error:", error);
+    return res.status(error.status || 500).json(
+      error.payload || { error: error.message || "Unable to search players" }
+    );
+  }
+});
+
+app.get("/api/player/:id/gamelog", async (req, res) => {
+  try {
+    const playerId = encodeURIComponent(String(req.params.id || "").trim());
+    if (!playerId) {
+      return res.status(400).json({ error: "Player ID is required" });
+    }
+
+    const data = await bigBallsDb(`players/${playerId}/gamelog?limit=20`);
+    return res.json(data);
+  } catch (error) {
+    console.error("Game log error:", error);
+    return res.status(error.status || 500).json(
+      error.payload || { error: error.message || "Unable to retrieve player game log" }
+    );
+  }
+});
+
 app.get("/api/player/:id/analysis", async (req, res) => {
   try {
-    const playerId = encodeURIComponent(req.params.id);
+    const playerId = encodeURIComponent(String(req.params.id || "").trim());
+    if (!playerId) {
+      return res.status(400).json({ error: "Player ID is required" });
+    }
+
     const result = await bigBallsDb(`players/${playerId}/gamelog?limit=20`);
-    const games = result.data || [];
+    const games = normalizeGamesArray(result);
 
     if (!games.length) {
       return res.status(404).json({ error: "No game logs found" });
     }
 
-    const statKeys = ["pts", "reb", "ast", "stl", "blk", "fg3m", "fg3a", "min", "turnovers"];
+    const statKeys = ["pts", "reb", "ast", "stl", "blk", "fg3m", "fg3a", "min", "tov"];
     const aliases = {
-      fg3m: ["fg3m", "tpm", "fg3", "three_pm", "fg3_m"],
-      fg3a: ["fg3a", "tpa", "three_pa", "fg3_a", "three_point_attempts"],
-      min: ["min_played", "min", "minutes", "mp", "mins", "minutes_played", "minutes_per_game"]
+      pts: ["pts", "points"],
+      reb: ["reb", "rebounds", "tot_reb"],
+      ast: ["ast", "assists"],
+      stl: ["stl", "steals"],
+      blk: ["blk", "blocks"],
+      fg3m: ["fg3m", "tpm", "fg3", "three_pm", "fg3_m", "three_pointers_made"],
+      fg3a: ["fg3a", "tpa", "three_pa", "fg3_a", "three_point_attempts", "three_pointers_attempted"],
+      min: ["min_played", "min", "minutes", "mp", "mins", "minutes_played", "minutes_per_game"],
+      tov: ["tov", "turnovers", "to"]
     };
 
     const availableGameAverage = {};
@@ -297,6 +347,13 @@ app.get("/api/player/:id/analysis", async (req, res) => {
       error.payload || { error: error.message || "Unable to analyze player game log" }
     );
   }
+});
+
+app.use((err, req, res, next) => {
+  console.error("Unhandled server error:", err);
+  res.status(err.status || 500).json({
+    error: err.message || "Internal server error"
+  });
 });
 
 app.listen(PORT, () => {
