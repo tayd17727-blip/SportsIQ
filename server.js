@@ -5,6 +5,39 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SPORTSDB_KEY = process.env.THESPORTSDB_V1_KEY || "123";
 
+const DEFAULT_TEAM_FACTORS = {
+  atl: { defFactor: 1.01, paceFactor: 1.01 },
+  bos: { defFactor: 0.96, paceFactor: 0.98 },
+  bkn: { defFactor: 1.02, paceFactor: 0.99 },
+  cha: { defFactor: 1.02, paceFactor: 1.00 },
+  chi: { defFactor: 1.03, paceFactor: 1.02 },
+  cle: { defFactor: 0.97, paceFactor: 0.99 },
+  dal: { defFactor: 1.00, paceFactor: 1.00 },
+  den: { defFactor: 0.99, paceFactor: 0.99 },
+  det: { defFactor: 0.97, paceFactor: 1.00 },
+  gsw: { defFactor: 0.99, paceFactor: 1.00 },
+  hou: { defFactor: 0.98, paceFactor: 0.99 },
+  ind: { defFactor: 1.02, paceFactor: 1.03 },
+  lac: { defFactor: 0.99, paceFactor: 0.98 },
+  lal: { defFactor: 1.00, paceFactor: 1.00 },
+  mem: { defFactor: 0.99, paceFactor: 1.01 },
+  mia: { defFactor: 0.98, paceFactor: 0.97 },
+  mil: { defFactor: 1.02, paceFactor: 1.01 },
+  min: { defFactor: 0.96, paceFactor: 0.98 },
+  nop: { defFactor: 1.02, paceFactor: 1.00 },
+  nyk: { defFactor: 0.98, paceFactor: 0.97 },
+  okc: { defFactor: 0.95, paceFactor: 1.01 },
+  orl: { defFactor: 0.96, paceFactor: 0.97 },
+  phi: { defFactor: 1.00, paceFactor: 1.00 },
+  phx: { defFactor: 1.01, paceFactor: 1.00 },
+  por: { defFactor: 1.02, paceFactor: 1.01 },
+  sac: { defFactor: 1.02, paceFactor: 1.01 },
+  sas: { defFactor: 0.97, paceFactor: 1.01 },
+  tor: { defFactor: 1.01, paceFactor: 1.00 },
+  uta: { defFactor: 1.03, paceFactor: 1.00 },
+  was: { defFactor: 1.03, paceFactor: 1.01 }
+};
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -346,6 +379,22 @@ app.get("/api/player/:id/analysis", async (req, res) => {
     return res.status(error.status || 500).json(
       error.payload || { error: error.message || "Unable to analyze player game log" }
     );
+  }
+});
+
+// --- NBA Team Factors ---
+
+app.get("/api/nba/team-factors", async (req, res) => {
+  try {
+    return res.json({
+      source: "baseline-season-calibrated",
+      factors: DEFAULT_TEAM_FACTORS
+    });
+  } catch (error) {
+    return res.json({
+      source: "fallback",
+      factors: DEFAULT_TEAM_FACTORS
+    });
   }
 });
 
