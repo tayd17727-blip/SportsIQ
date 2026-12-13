@@ -60,11 +60,6 @@ pre{
   overflow-wrap:anywhere;
   color:#d8e7fa
 }
-pre{
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  color:#d8e7fa
-}
 .team-card{
   background:#263b59;
   padding:14px;
@@ -97,7 +92,6 @@ pre{
   border-top:1px solid #40516b
 }
 </style>
-</style>
 </head>
 
 <body>
@@ -111,15 +105,14 @@ Sports statistics, player performance and team matchup analysis.
 <section>
 <h2>Team Search</h2>
 <input id="team" placeholder="Enter a team name">
-<button onclick="searchTeam()">Search Teams</button>
+<button id="teamSearchBtn" type="button">Search Teams</button>
 <div id="teamResult" class="note">Team results appear here.</div>
 </section>
-
 
 <section>
 <h2>Player Search</h2>
 <input id="player" placeholder="Enter player name">
-<button onclick="searchPlayer()">Search Players</button>
+<button id="playerSearchBtn" type="button">Search Players</button>
 <div id="playerResult"></div>
 </section>
 
@@ -149,7 +142,7 @@ Sports statistics, player performance and team matchup analysis.
 
 <section>
 <h2>API Status</h2>
-<button onclick="checkHealth()">Check SportsIQ Server</button>
+<button id="healthCheckBtn" type="button">Check SportsIQ Server</button>
 <pre id="healthResult">Not checked yet.</pre>
 </section>
 
@@ -175,8 +168,47 @@ const stats = {
   stl:"Steals",
   blk:"Blocks",
   fg3m:"3-Pointers",
+  fg3a:"3-Point Attempts",
+  min:"Minutes",
   turnovers:"Turnovers"
 };
+
+const statAliases = {
+  pts: ["pts", "points_per_game"],
+  reb: ["reb", "rebounds_per_game"],
+  ast: ["ast", "assists_per_game"],
+  stl: ["stl", "steals_per_game"],
+  blk: ["blk", "blocks_per_game"],
+  turnovers: ["turnovers", "turnovers_per_game"],
+  fg3m: ["fg3m", "tpm", "fg3", "three_pm", "fg3_m"],
+  fg3a: ["fg3a", "tpa", "three_pa", "fg3_a", "three_point_attempts"],
+  min: ["min_played", "min", "minutes", "mp", "mins", "minutes_played", "minutes_per_game"]
+};
+
+function pickStatValue(obj, key){
+  if(!obj || typeof obj !== "object") return undefined;
+  const sources = obj.stats && typeof obj.stats === "object" ? [obj, obj.stats] : [obj];
+  for(const src of sources){
+    if(src[key] !== undefined && src[key] !== null && src[key] !== "") return src[key];
+    const aliases = statAliases[key] || [];
+    for(const alias of aliases){
+      if(src[alias] !== undefined && src[alias] !== null && src[alias] !== ""){
+        return src[alias];
+      }
+    }
+  }
+  return undefined;
+}
+
+function parseStatNumber(rawVal){
+  if(rawVal === undefined || rawVal === null || rawVal === "") return NaN;
+  if(typeof rawVal === "string" && rawVal.includes(":")){
+    const [m, s] = rawVal.split(":").map(Number);
+    if(Number.isFinite(m) && Number.isFinite(s)) return m + (s / 60);
+  }
+  const n = Number(rawVal);
+  return Number.isFinite(n) ? n : NaN;
+}
 
 async function getJSON(url){
   const response = await fetch(url);
@@ -191,9 +223,12 @@ async function getJSON(url){
 
 async function searchTeam(){
   const q=document.getElementById("team").value.trim();
-  if(!q)return;
-
   const result=document.getElementById("teamResult");
+  if(!q){
+    result.textContent="Enter a team name first.";
+    return;
+  }
+
   result.textContent="Searching teams...";
 
   try{
@@ -225,12 +260,18 @@ async function searchTeam(){
           </div>
         </div>
         <div class="team-actions">
-          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','players',this)">Roster</button>
-          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','recent',this)">Recent Games</button>
-          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','next',this)">Upcoming Games</button>
+          <button type="button" data-team-id="${escapeHTML(team.idTeam)}" data-extra="players">Roster</button>
+          <button type="button" data-team-id="${escapeHTML(team.idTeam)}" data-extra="recent">Recent Games</button>
+          <button type="button" data-team-id="${escapeHTML(team.idTeam)}" data-extra="next">Upcoming Games</button>
         </div>
         <div class="team-extra" id="team-extra-${escapeHTML(team.idTeam)}" hidden></div>
       `;
+
+      card.querySelectorAll("[data-team-id]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          loadTeamExtra(btn.getAttribute("data-team-id"), btn.getAttribute("data-extra"));
+        });
+      });
 
       result.appendChild(card);
     });
@@ -272,12 +313,14 @@ async function loadTeamExtra(teamId,type){
   }
 }
 
-
 async function searchPlayer(){
   const q=document.getElementById("player").value.trim();
   const result=document.getElementById("playerResult");
 
-  if(!q)return;
+  if(!q){
+    result.innerHTML=`<p class="note">Enter a player name first.</p>`;
+    return;
+  }
 
   result.textContent="Searching BigBallsData...";
 
@@ -297,10 +340,11 @@ async function searchPlayer(){
 
     players.forEach(player=>{
       const button=document.createElement("button");
+      button.type="button";
       button.textContent=player.name+" — "+(player.team_name || "Unknown team");
       button.style.display="block";
       button.style.width="100%";
-      button.onclick=()=>loadAnalysis(player);
+      button.addEventListener("click", ()=>loadAnalysis(player));
       result.appendChild(button);
     });
 
@@ -368,7 +412,7 @@ function renderStats(targetId,data){
     heading.textContent=stats[key] || key;
 
     const value=document.createElement("strong");
-    const num=Number(data[key]);
+    const num=parseStatNumber(data[key]);
     value.textContent=Number.isFinite(num) ? num.toFixed(2) : "-";
 
     card.append(heading,value);
@@ -389,19 +433,30 @@ function renderGames(games){
 
   const table=document.createElement("table");
   table.innerHTML=
-    "<thead><tr><th>Date</th><th>Opponent</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead>";
+    "<thead><tr><th>Date</th><th>Opponent</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th><th>3PA</th></tr></thead>";
 
   const body=document.createElement("tbody");
 
   games.forEach(game=>{
     const row=document.createElement("tr");
+    const minVal = pickStatValue(game, "min");
+    const minNum = parseStatNumber(minVal);
+    const minDisplay = Number.isFinite(minNum) ? minNum.toFixed(1) : (minVal ?? "-");
 
-    [game.date,game.opponent,game.pts,game.reb,game.ast]
-      .forEach(value=>{
-        const cell=document.createElement("td");
-        cell.textContent=value ?? "-";
-        row.appendChild(cell);
-      });
+    [
+      game.date,
+      game.opponent,
+      minDisplay,
+      pickStatValue(game, "pts") ?? game.pts,
+      pickStatValue(game, "reb") ?? game.reb,
+      pickStatValue(game, "ast") ?? game.ast,
+      pickStatValue(game, "fg3m"),
+      pickStatValue(game, "fg3a")
+    ].forEach(value=>{
+      const cell=document.createElement("td");
+      cell.textContent=(value !== undefined && value !== null && value !== "") ? value : "-";
+      row.appendChild(cell);
+    });
 
     body.appendChild(row);
   });
@@ -430,28 +485,19 @@ function checkHealth(){
     .then(data=>result.textContent=JSON.stringify(data,null,2))
     .catch(error=>result.textContent=error.message);
 }
-  document.addEventListener("DOMContentLoaded", () => {
-    const teamBtn = document.getElementById("teamSearchBtn");
-    const playerBtn = document.getElementById("playerSearchBtn");
-    const healthBtn = document.getElementById("healthCheckBtn");
 
-    if (teamBtn && typeof searchTeam === "function") {
-      teamBtn.addEventListener("click", searchTeam);
-    }
-    if (playerBtn && typeof searchPlayer === "function") {
-      playerBtn.addEventListener("click", searchPlayer);
-    }
-    if (healthBtn && typeof checkHealth === "function") {
-      healthBtn.addEventListener("click", checkHealth);
-    }
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("teamSearchBtn")?.addEventListener("click", searchTeam);
+  document.getElementById("playerSearchBtn")?.addEventListener("click", searchPlayer);
+  document.getElementById("healthCheckBtn")?.addEventListener("click", checkHealth);
+
+  document.getElementById("team")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") searchTeam();
   });
-window.addEventListener("error", (event) => {
-  const box = document.createElement("pre");
-  box.style.cssText = "background:#7f1d1d;color:#fecaca;padding:12px;border-radius:8px;margin:10px;white-space:pre-wrap;font-size:12px";
-  box.textContent = "JS Error: " + event.message + " (line " + event.lineno + ")";
-  document.body.prepend(box);
+  document.getElementById("player")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") searchPlayer();
+  });
 });
-
 </script>
 </body>
 </html>
