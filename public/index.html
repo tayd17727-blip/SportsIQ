@@ -76,7 +76,8 @@ button:disabled{opacity:.5}
   border-radius:10px
 }
 .stat h3{font-size:13px;color:#b8c8dc;margin:0}
-.stat strong{font-size:25px}
+.stat strong{display:block;font-size:25px;margin-top:4px}
+.stat small{display:block;color:#b8c8dc;font-size:12px;margin-top:4px}
 table{width:100%;border-collapse:collapse}
 td,th{
   padding:9px;
@@ -145,9 +146,9 @@ Sports statistics, player performance and team matchup analysis.
 <div id="playerResult"></div>
 </section>
 
-<section id="analysisSection" hidden>
+<section id="analysisSection">
 <h2>Player Performance Analysis</h2>
-<div id="playerInfo"></div>
+<div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p></div>
 
 <h3>Last 5 Games</h3>
 <div id="last5" class="grid"></div>
@@ -159,7 +160,7 @@ Sports statistics, player performance and team matchup analysis.
 <div id="season" class="grid"></div>
 
 <h3>Performance Consistency</h3>
-<p class="note">Lower standard deviation means more consistent results.</p>
+<p class="note">Shows standard deviation (SD) and game-to-game spread (Min–Max / Range). Lower numbers mean more consistent results.</p>
 <div id="consistency" class="grid"></div>
 
 <h3>Recent Trends</h3>
@@ -298,6 +299,19 @@ const stats = {
 };
 
 let latestAnalysisData = null;
+
+const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, stl:1.4, blk:0.8, fg3m:3.2, turnovers:2.4 };
+const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, stl:1.3, blk:0.7, fg3m:2.9, turnovers:2.6 };
+const sampleSeason = { pts:24.5, reb:11.0, ast:4.2, stl:1.2, blk:0.9, fg3m:2.7, turnovers:2.8 };
+const sampleConsistency = { pts:6.2, reb:3.4, ast:2.5, stl:1.1, blk:0.9, fg3m:1.8, turnovers:1.5 };
+const sampleTrends = { pts:1.6, reb:-0.6, ast:-0.3 };
+const sampleGames = [
+  { date:"Sample G1", opponent:"BOS", pts:34, reb:14, ast:8 },
+  { date:"Sample G2", opponent:"NYK", pts:26, reb:10, ast:6 },
+  { date:"Sample G3", opponent:"MIL", pts:28, reb:9, ast:4 },
+  { date:"Sample G4", opponent:"ORL", pts:18, reb:6, ast:4 },
+  { date:"Sample G5", opponent:"MIA", pts:31, reb:12, ast:2 }
+];
 
 async function getJSON(url){
   const response = await fetch(url);
@@ -456,10 +470,12 @@ async function loadAnalysis(player){
       " | "+escapeHTML(player.league_name || "")+"</p>"+
       "<p>Games analyzed: "+(data.gamesAnalyzed ?? "-")+"</p>";
 
+    const gamesList = data.games || [];
+
     renderStats("last5",data.last5 || {});
     renderStats("last10",data.last10 || {});
     renderStats("season",data.availableGameAverage || {});
-    renderStats("consistency",data.consistency || {});
+    renderConsistency("consistency",data.consistency || {},gamesList);
 
     renderStats("trends",{
       pts:data.recentTrend?.points,
@@ -467,11 +483,14 @@ async function loadAnalysis(player){
       ast:data.recentTrend?.assists
     });
 
-    const logs=await getJSON(
-      "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
-    );
-
-    renderGames(logs.data || []);
+    if(data.games){
+      renderGames(data.games);
+    }else{
+      const logs=await getJSON(
+        "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
+      );
+      renderGames(logs.data || []);
+    }
 
   }catch(error){
     document.getElementById("playerInfo").textContent=
@@ -496,6 +515,40 @@ function renderStats(targetId,data){
     value.textContent=Number.isFinite(num) ? num.toFixed(2) : "-";
 
     card.append(heading,value);
+    container.appendChild(card);
+  });
+}
+
+function renderConsistency(targetId,data,games){
+  const container=document.getElementById(targetId);
+  container.innerHTML="";
+
+  Object.keys(data).forEach(key=>{
+    const card=document.createElement("div");
+    card.className="stat";
+
+    const heading=document.createElement("h3");
+    heading.textContent=stats[key] || key;
+
+    const value=document.createElement("strong");
+    const sd=Number(data[key]);
+    value.textContent=Number.isFinite(sd) ? sd.toFixed(2) : "-";
+
+    const sub=document.createElement("small");
+    const vals=(games || [])
+      .map(g=>Number(g[key]))
+      .filter(n=>Number.isFinite(n));
+
+    if(vals.length){
+      const min=Math.min(...vals);
+      const max=Math.max(...vals);
+      const range=(max-min).toFixed(1);
+      sub.textContent=`SD • Min ${min} – Max ${max} (Range ${range})`;
+    }else{
+      sub.textContent="Std. deviation (SD)";
+    }
+
+    card.append(heading,value,sub);
     container.appendChild(card);
   });
 }
@@ -704,6 +757,12 @@ function updatePrediction(){
   `;
 }
 
+renderStats("last5", sampleLast5);
+renderStats("last10", sampleLast10);
+renderStats("season", sampleSeason);
+renderConsistency("consistency", sampleConsistency, sampleGames);
+renderStats("trends", sampleTrends);
+renderGames(sampleGames);
 updateMatchup();
 updatePlayerVsPlayer();
 updatePrediction();
