@@ -50,6 +50,15 @@
     <button type="button" class="secondary" onclick="clearSession()">Clear Session State</button>
     <pre id="debugBox"></pre>
   </section>
+
+ <section>
+  <h2>Full NFL Player Directory</h2>
+  <button type="button" class="secondary" onclick="showFullNflList()">Load All NFL Players</button>
+  <input id="nflFilterInput" placeholder="Filter by name, team, or position..." oninput="renderFilteredNflList()" style="margin-top:8px">
+  <div id="fullNflCount" class="note"></div>
+  <div id="fullNflList"></div>
+</section>
+
 </main>
 
 <script src="js/sports-data.js"></script>
