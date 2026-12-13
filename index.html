@@ -430,6 +430,24 @@ function checkHealth(){
     .then(data=>result.textContent=JSON.stringify(data,null,2))
     .catch(error=>result.textContent=error.message);
 }
+  document.addEventListener("DOMContentLoaded", () => {
+    const teamBtn = document.getElementById("teamSearchBtn");
+    const playerBtn = document.getElementById("playerSearchBtn");
+    const healthBtn = document.getElementById("healthCheckBtn");
+
+    if (teamBtn && typeof searchTeam === "function") {
+      teamBtn.addEventListener("click", searchTeam);
+    }
+    if (playerBtn && typeof searchPlayer === "function") {
+      playerBtn.addEventListener("click", searchPlayer);
+    }
+    if (healthBtn && typeof checkHealth === "function") {
+      healthBtn.addEventListener("click", checkHealth);
+    }
+  });
+</script>
+</body>
+</html>
 </script>
 </body>
 </html>
