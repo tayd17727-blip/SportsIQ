@@ -835,21 +835,35 @@ const statCfg = weightsByStat[key] || weightsByStat.pts;
 return statCfg[role] ?? 0.08;
 }
 
+const teammateOutGamesCache = new Map();
+
 function getHistoricalTeammateOutSplit(gamesList, injuriesList, statKey, baseAvg){
 if(!Array.isArray(gamesList) || !gamesList.length || !Array.isArray(injuriesList) || !injuriesList.length || !Number.isFinite(baseAvg)){
 return null;
 }
-const teammateNames = injuriesList
-.filter(i => i.role === "teammate_out" && i.rawName)
-.map(i => i.rawName);
-if(!teammateNames.length) return null;
+const playerKey = String(latestAnalysisData?.playerName || latestAnalysisData?.name || "").trim().toLowerCase();
+const teammates = injuriesList.filter(i => i.role === "teammate_out" && i.rawName);
+if(!teammates.length) return null;
 
-const matchedVals = gamesList
-.filter(g => {
+const matchedGamesSet = new Set();
+
+teammates.forEach(mate => {
+const cleanName = mate.name.replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase();
+const cacheKey = playerKey + "|" + cleanName;
+const cachedDates = teammateOutGamesCache.get(cacheKey);
+
+gamesList.forEach(g => {
+const gDate = String(g.date || g.game_date || "").slice(0, 10);
 const outField = g.out_players ?? g.injured_teammates ?? g.teammates_out ?? g.missing_players ?? g.lineup_out ?? "";
 const outText = Array.isArray(outField) ? outField.join(" ").toLowerCase() : String(outField).toLowerCase();
-return outText && teammateNames.some(tName => outText.includes(tName));
-})
+
+if((outText && outText.includes(cleanName)) || (cachedDates && gDate && cachedDates.has(gDate))){
+matchedGamesSet.add(g);
+}
+});
+});
+
+const matchedVals = Array.from(matchedGamesSet)
 .map(g => getGameStatValue(g, statKey))
 .filter(Number.isFinite);
 
@@ -863,6 +877,90 @@ gamesCount: matchedVals.length,
 splitAvg,
 delta: Number(((splitAvg - baseAvg) * splitWeight).toFixed(2))
 };
+}
+
+async function renderTeammateOutSplits(){
+const container = document.getElementById("teammateSplits");
+if(!container) return;
+
+const gamesList = Array.isArray(currentGamesList) ? currentGamesList : [];
+if(!gamesList.length || !latestAnalysisData){
+container.innerHTML = '<p class="note">Load a player to see historical splits when injured teammates were out.</p>';
+return;
+}
+
+const oppKey = document.getElementById("ouOpponent")?.value || upcomingGameContext.opponentCode || "neutral";
+const injuredTeammates = getAutomaticInjuries(latestAnalysisData, oppKey)
+.filter(i => i.role === "teammate_out");
+
+if(!injuredTeammates.length){
+container.innerHTML = '<p class="note">No currently injured teammates detected for ' + escapeHTML(latestAnalysisData.team_name || "this team") + '.</p>';
+return;
+}
+
+container.innerHTML = '<p class="note">Checking historical game logs with injured teammates out...</p>';
+const playerKey = String(latestAnalysisData?.playerName || latestAnalysisData?.name || "").trim().toLowerCase();
+const cards = [];
+
+for(const mate of injuredTeammates){
+const cleanName = mate.name.replace(/\s*\([^)]*\)\s*$/, "").trim();
+const playedDates = await fetchTeammatePlayedDates(cleanName);
+
+const withoutGames = gamesList.filter(g => {
+const gDate = String(g.date || g.game_date || "").slice(0, 10);
+const outField = g.out_players ?? g.injured_teammates ?? g.teammates_out ?? "";
+const outText = Array.isArray(outField) ? outField.join(" ").toLowerCase() : String(outField).toLowerCase();
+if(outText && outText.includes(cleanName.toLowerCase())) return true;
+return Boolean(playedDates && playedDates.size > 0 && gDate && !playedDates.has(gDate));
+});
+
+const outDateSet = new Set(
+withoutGames
+.map(g => String(g.date || g.game_date || "").slice(0, 10))
+.filter(Boolean)
+);
+teammateOutGamesCache.set(playerKey + "|" + cleanName.toLowerCase(), outDateSet);
+
+const withGames = gamesList.filter(g => !withoutGames.includes(g));
+const statKeys = ["pts", "reb", "ast", "fg3m", "min"];
+
+if(!withoutGames.length){
+cards.push(
+'<div class="stat">' +
+'<h3>Without ' + escapeHTML(cleanName) + '</h3>' +
+'<strong>0 Games</strong>' +
+'<small>No games missed during analyzed log window.</small>' +
+'</div>'
+);
+continue;
+}
+
+const lines = statKeys.map(k => {
+const outAvg = calcMean(withoutGames.map(g => getGameStatValue(g, k)).filter(Number.isFinite));
+const inAvg = calcMean(withGames.map(g => getGameStatValue(g, k)).filter(Number.isFinite));
+if(outAvg === null) return "";
+const diff = inAvg !== null ? outAvg - inAvg : 0;
+const diffStr = inAvg !== null ? ' (' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + ')' : "";
+return '<div><strong>' + (stats[k] || k).toUpperCase() + ':</strong> ' + outAvg.toFixed(1) + diffStr + '</div>';
+}).filter(Boolean).join("");
+
+const gameDates = withoutGames
+.slice(0, 5)
+.map(g => escapeHTML(String(g.date || g.game_date || "").slice(0, 10)) + ' (' + getGameStatValue(g, "pts") + 'p/' + getGameStatValue(g, "reb") + 'r/' + getGameStatValue(g, "ast") + 'a)')
+.join(", ");
+
+cards.push(
+'<div class="stat">' +
+'<h3>Without ' + escapeHTML(cleanName) + ' (' + withoutGames.length + 'g)</h3>' +
+lines +
+'<small>Recent games out: ' + gameDates + '</small>' +
+'</div>'
+);
+}
+
+container.innerHTML = cards.join("");
+updateOverUnder();
+updatePrediction();
 }
 
 async function fetchTeammatePlayedDates(teammateName){
