@@ -598,6 +598,7 @@ source: "default"
 };
 
 const teammateLogCache = new Map();
+const teammateOutGamesCache = new Map();
 
 const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, fg3m:3.2, fg3a:7.8, min:35.4, stl:1.4, blk:0.8, tov:2.4 };
 const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, fg3m:2.9, fg3a:7.4, min:34.8, stl:1.3, blk:0.7, tov:2.6 };
@@ -835,8 +836,6 @@ const statCfg = weightsByStat[key] || weightsByStat.pts;
 return statCfg[role] ?? 0.08;
 }
 
-const teammateOutGamesCache = new Map();
-
 function getHistoricalTeammateOutSplit(gamesList, injuriesList, statKey, baseAvg){
 if(!Array.isArray(gamesList) || !gamesList.length || !Array.isArray(injuriesList) || !injuriesList.length || !Number.isFinite(baseAvg)){
 return null;
@@ -877,6 +876,41 @@ gamesCount: matchedVals.length,
 splitAvg,
 delta: Number(((splitAvg - baseAvg) * splitWeight).toFixed(2))
 };
+}
+
+async function fetchTeammatePlayedDates(teammateName){
+const key = String(teammateName || "").trim().toLowerCase();
+if(!key) return null;
+if(teammateLogCache.has(key)) return teammateLogCache.get(key);
+
+try{
+const searchRes = await getJSON("/api/bigballs-player-search?name=" + encodeURIComponent(teammateName));
+const players = Array.isArray(searchRes) ? searchRes : (searchRes.data || searchRes.players || []);
+const match = players.find(p => String(p.name || p.full_name || "").toLowerCase() === key) || players[0];
+const id = match?.id || match?.player_id;
+if(!id){
+teammateLogCache.set(key, null);
+return null;
+}
+
+const logs = await getJSON("/api/player/" + encodeURIComponent(id) + "/gamelog");
+const games = logs.data || logs.games || [];
+const playedDates = new Set(
+games
+.filter(g => {
+const min = getGameStatValue(g, "min");
+return !Number.isFinite(min) || min > 0;
+})
+.map(g => String(g.date || g.game_date || "").slice(0, 10))
+.filter(Boolean)
+);
+
+teammateLogCache.set(key, playedDates);
+return playedDates;
+}catch{
+teammateLogCache.set(key, null);
+return null;
+}
 }
 
 async function renderTeammateOutSplits(){
@@ -961,115 +995,6 @@ lines +
 container.innerHTML = cards.join("");
 updateOverUnder();
 updatePrediction();
-}
-
-async function fetchTeammatePlayedDates(teammateName){
-const key = String(teammateName || "").trim().toLowerCase();
-if(!key) return null;
-if(teammateLogCache.has(key)) return teammateLogCache.get(key);
-
-try{
-const searchRes = await getJSON("/api/bigballs-player-search?name=" + encodeURIComponent(teammateName));
-const players = Array.isArray(searchRes) ? searchRes : (searchRes.data || searchRes.players || []);
-const match = players.find(p => String(p.name || p.full_name || "").toLowerCase() === key) || players[0];
-const id = match?.id || match?.player_id;
-if(!id){
-teammateLogCache.set(key, null);
-return null;
-}
-
-const logs = await getJSON("/api/player/" + encodeURIComponent(id) + "/gamelog");
-const games = logs.data || logs.games || [];
-const playedDates = new Set(
-games
-.filter(g => {
-const min = getGameStatValue(g, "min");
-return !Number.isFinite(min) || min > 0;
-})
-.map(g => String(g.date || g.game_date || "").slice(0, 10))
-.filter(Boolean)
-);
-
-teammateLogCache.set(key, playedDates);
-return playedDates;
-}catch{
-teammateLogCache.set(key, null);
-return null;
-}
-}
-
-async function renderTeammateOutSplits(){
-const container = document.getElementById("teammateSplits");
-if(!container) return;
-
-const gamesList = Array.isArray(currentGamesList) ? currentGamesList : [];
-if(!gamesList.length || !latestAnalysisData){
-container.innerHTML = '<p class="note">Load a player to see historical splits when injured teammates were out.</p>';
-return;
-}
-
-const oppKey = document.getElementById("ouOpponent")?.value || upcomingGameContext.opponentCode || "neutral";
-const injuredTeammates = getAutomaticInjuries(latestAnalysisData, oppKey)
-.filter(i => i.role === "teammate_out");
-
-if(!injuredTeammates.length){
-container.innerHTML = '<p class="note">No currently injured teammates detected for ' + escapeHTML(latestAnalysisData.team_name || "this team") + '.</p>';
-return;
-}
-
-container.innerHTML = '<p class="note">Checking historical game logs with injured teammates out...</p>';
-const cards = [];
-
-for(const mate of injuredTeammates){
-const cleanName = mate.name.replace(/\s*\([^)]*\)\s*$/, "").trim();
-const playedDates = await fetchTeammatePlayedDates(cleanName);
-
-const withoutGames = gamesList.filter(g => {
-const gDate = String(g.date || g.game_date || "").slice(0, 10);
-const outField = g.out_players ?? g.injured_teammates ?? g.teammates_out ?? "";
-const outText = Array.isArray(outField) ? outField.join(" ").toLowerCase() : String(outField).toLowerCase();
-if(outText && outText.includes(cleanName.toLowerCase())) return true;
-return Boolean(playedDates && playedDates.size > 0 && gDate && !playedDates.has(gDate));
-});
-
-const withGames = gamesList.filter(g => !withoutGames.includes(g));
-const statKeys = ["pts", "reb", "ast", "fg3m", "min"];
-
-if(!withoutGames.length){
-cards.push(
-'<div class="stat">' +
-'<h3>Without ' + escapeHTML(cleanName) + '</h3>' +
-'<strong>0 Games</strong>' +
-'<small>No games missed during analyzed log window.</small>' +
-'</div>'
-);
-continue;
-}
-
-const lines = statKeys.map(k => {
-const outAvg = calcMean(withoutGames.map(g => getGameStatValue(g, k)).filter(Number.isFinite));
-const inAvg = calcMean(withGames.map(g => getGameStatValue(g, k)).filter(Number.isFinite));
-if(outAvg === null) return "";
-const diff = inAvg !== null ? outAvg - inAvg : 0;
-const diffStr = inAvg !== null ? ' (' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + ')' : "";
-return '<div><strong>' + (stats[k] || k).toUpperCase() + ':</strong> ' + outAvg.toFixed(1) + diffStr + '</div>';
-}).filter(Boolean).join("");
-
-const gameDates = withoutGames
-.slice(0, 5)
-.map(g => escapeHTML(String(g.date || g.game_date || "").slice(0, 10)) + ' (' + getGameStatValue(g, "pts") + 'p/' + getGameStatValue(g, "reb") + 'r/' + getGameStatValue(g, "ast") + 'a)')
-.join(", ");
-
-cards.push(
-'<div class="stat">' +
-'<h3>Without ' + escapeHTML(cleanName) + ' (' + withoutGames.length + 'g)</h3>' +
-lines +
-'<small>Recent games out: ' + gameDates + '</small>' +
-'</div>'
-);
-}
-
-container.innerHTML = cards.join("");
 }
 
 function getOpponentSplitStats(gamesList, oppKey, baseMean){
@@ -1972,7 +1897,5 @@ updatePrediction();
 loadLiveTeamFactors();
 loadLiveInjuriesAutomatic();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script>eruda.init();</script>
 </body>
 </html>
