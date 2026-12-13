@@ -395,7 +395,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <details class="panel">
 <summary>Over / Under Points Likelihood</summary>
 <div class="panel-body">
-<p class="note">Estimates how likely a player is to finish Over or Under a points threshold using past game hit rates and average/SD distribution.</p>
+<p class="note">Estimates Over / Under likelihood using hit rates, defense/pace, head-to-head splits, recent form, and live injury/schedule context.</p>
 
 <div class="two-col">
 <div class="matchup-box">
@@ -414,8 +414,15 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <label for="ouOpponent">Opponent Matchup</label>
 <select id="ouOpponent" onchange="updateOverUnder()"></select>
 
-<label for="ouAdj">Matchup / Pace Adjustment (+/- pts)</label>
+<label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
+<input id="ouCustomShiftToggle" type="checkbox" style="width:auto;margin:0" onchange="toggleCustomShiftInput()">
+<span>Add custom shift (+/- pts)</span>
+</label>
+
+<div id="ouCustomShiftWrap" hidden style="margin-top:6px">
+<label for="ouAdj" style="margin-top:4px">Custom Shift (+/- pts)</label>
 <input id="ouAdj" type="number" step="0.5" value="0" oninput="updateOverUnder()">
+</div>
 </div>
 
 <div id="ouResults" class="matchup-box"></div>
