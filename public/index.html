@@ -516,33 +516,69 @@ const stats = {
 };
 
 const statAliases = {
-  fg3m: ["fg3m", "tpm", "fg3", "three_pm"],
-  fg3a: ["fg3a", "tpa", "three_pa"],
-  min: ["min", "minutes", "mp"]
+  fg3m: ["fg3m", "tpm", "fg3", "three_pm", "fg3_m"],
+  fg3a: ["fg3a", "tpa", "three_pa", "fg3_a", "three_point_attempts"],
+  min: ["min", "minutes", "mp", "mins", "minutes_played"]
 };
+
+function parseStatNumber(rawVal){
+  if(rawVal === undefined || rawVal === null || rawVal === "") return NaN;
+  if(typeof rawVal === "string" && rawVal.includes(":")){
+    const [m, s] = rawVal.split(":").map(Number);
+    if(Number.isFinite(m) && Number.isFinite(s)){
+      return m + (s / 60);
+    }
+  }
+  const n = Number(rawVal);
+  return Number.isFinite(n) ? n : NaN;
+}
 
 function pickStatValue(obj, key){
   if(!obj || typeof obj !== "object") return undefined;
-  if(obj[key] !== undefined && obj[key] !== null) return obj[key];
+  if(obj[key] !== undefined && obj[key] !== null && obj[key] !== "") return obj[key];
   const aliases = statAliases[key] || [];
   for(const alias of aliases){
-    if(obj[alias] !== undefined && obj[alias] !== null){
+    if(obj[alias] !== undefined && obj[alias] !== null && obj[alias] !== ""){
       return obj[alias];
     }
   }
   return undefined;
 }
 
-function normalizeStatMap(raw){
+function computeAvgFromGames(games, key, limit){
+  const slice = Array.isArray(games) ? (limit ? games.slice(0, limit) : games) : [];
+  const nums = slice.map(g => parseStatNumber(pickStatValue(g, key))).filter(Number.isFinite);
+  if(!nums.length) return undefined;
+  return nums.reduce((acc, v) => acc + v, 0) / nums.length;
+}
+
+function computeSdFromGames(games, key){
+  const nums = Array.isArray(games)
+    ? games.map(g => parseStatNumber(pickStatValue(g, key))).filter(Number.isFinite)
+    : [];
+  if(nums.length < 2) return undefined;
+  const mean = nums.reduce((acc, v) => acc + v, 0) / nums.length;
+  const variance = nums.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / nums.length;
+  return Math.sqrt(variance);
+}
+
+function normalizeStatMap(raw, games, options = {}){
   const out = {};
-  if(!raw || typeof raw !== "object") return out;
-  Object.keys(raw).forEach(k => {
-    out[k] = raw[k];
-  });
-  Object.keys(statAliases).forEach(canonKey => {
+  if(raw && typeof raw === "object"){
+    Object.keys(raw).forEach(k => {
+      out[k] = raw[k];
+    });
+  }
+  Object.keys(stats).forEach(canonKey => {
     const found = pickStatValue(raw, canonKey);
     if(found !== undefined){
       out[canonKey] = found;
+    }else if(options.mode === "avg"){
+      const computed = computeAvgFromGames(games, canonKey, options.limit);
+      if(computed !== undefined) out[canonKey] = computed;
+    }else if(options.mode === "sd"){
+      const computed = computeSdFromGames(games, canonKey);
+      if(computed !== undefined) out[canonKey] = computed;
     }
   });
   return out;
@@ -614,11 +650,11 @@ function updateTrendComparison(){
   const avgMap = currentTrendState.avg || {};
 
   selectedKeys.forEach(key => {
-    const avgVal = Number(pickStatValue(avgMap, key));
+    const avgVal = parseStatNumber(pickStatValue(avgMap, key));
     const hasAvg = Number.isFinite(avgVal);
 
     windows.forEach(win => {
-      const recentVal = Number(pickStatValue(win.data, key));
+      const recentVal = parseStatNumber(pickStatValue(win.data, key));
       const hasRecent = Number.isFinite(recentVal);
 
       const card = document.createElement("div");
@@ -797,10 +833,10 @@ async function loadAnalysis(player){
       "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
     );
     const gamesList = data.games || logs.data || [];
-    const avgMap = normalizeStatMap(data.availableGameAverage || {});
-    const last5Map = normalizeStatMap(data.last5 || {});
-    const last10Map = normalizeStatMap(data.last10 || {});
-    const consistencyMap = normalizeStatMap(data.consistency || {});
+    const avgMap = normalizeStatMap(data.availableGameAverage || {}, gamesList, { mode: "avg" });
+    const last5Map = normalizeStatMap(data.last5 || {}, gamesList, { mode: "avg", limit: 5 });
+    const last10Map = normalizeStatMap(data.last10 || {}, gamesList, { mode: "avg", limit: 10 });
+    const consistencyMap = normalizeStatMap(data.consistency || {}, gamesList, { mode: "sd" });
 
     latestAnalysisData = Object.assign({}, data, {
       playerName: player.name,
@@ -855,7 +891,7 @@ function renderStats(targetId,data){
     heading.textContent=stats[key] || key;
 
     const value=document.createElement("strong");
-    const num=Number(pickStatValue(data, key));
+    const num=parseStatNumber(pickStatValue(data, key));
     value.textContent=Number.isFinite(num) ? num.toFixed(2) : "-";
 
     card.append(heading,value);
@@ -878,22 +914,22 @@ function renderConsistency(targetId,data,games,avgMap){
     const value=document.createElement("strong");
     const sub=document.createElement("small");
 
-    const sd=Number(pickStatValue(data, key));
+    const sd=parseStatNumber(pickStatValue(data, key));
     const sdText=Number.isFinite(sd) ? sd.toFixed(2) : "-";
     value.textContent=sdText;
 
-    const avgNum=Number(pickStatValue(avgMap, key));
+    const avgNum=parseStatNumber(pickStatValue(avgMap, key));
     const avgText=Number.isFinite(avgNum) ? avgNum.toFixed(1) : "-";
 
     const vals=(games || [])
-      .map(g=>Number(pickStatValue(g, key)))
+      .map(g=>parseStatNumber(pickStatValue(g, key)))
       .filter(n=>Number.isFinite(n));
 
     if(vals.length){
       const min=Math.min(...vals);
       const max=Math.max(...vals);
       const range=(max-min).toFixed(1);
-      sub.textContent=`Avg ${avgText} • Min ${min}–Max ${max} (Range ${range})`;
+      sub.textContent=`Avg ${avgText} • Min ${min.toFixed(1)}–Max ${max.toFixed(1)} (Range ${range})`;
     }else{
       sub.textContent=`Avg ${avgText} • Std. deviation (SD)`;
     }
@@ -922,11 +958,15 @@ function renderGames(games){
 
   games.forEach(game=>{
     const row=document.createElement("tr");
+    const minRaw = pickStatValue(game, "min");
+    const minFormatted = typeof minRaw === "string" && minRaw.includes(":")
+      ? minRaw
+      : (Number.isFinite(parseStatNumber(minRaw)) ? parseStatNumber(minRaw).toFixed(1) : (minRaw ?? "-"));
 
     [
       game.date,
       game.opponent,
-      pickStatValue(game, "min"),
+      minFormatted,
       game.pts,
       game.reb,
       game.ast,
@@ -1053,12 +1093,12 @@ function getPlayerComparisonPool(){
     const avg = latestAnalysisData.availableGameAverage;
     pool.loaded = {
       name: (latestAnalysisData.playerName || "Loaded Player") + " (Live Avg)",
-      pts: Number(pickStatValue(avg, "pts")) || 0,
-      reb: Number(pickStatValue(avg, "reb")) || 0,
-      ast: Number(pickStatValue(avg, "ast")) || 0,
-      fg3m: Number(pickStatValue(avg, "fg3m")) || 0,
-      fg3a: Number(pickStatValue(avg, "fg3a")) || 0,
-      min: Number(pickStatValue(avg, "min")) || 0
+      pts: parseStatNumber(pickStatValue(avg, "pts")) || 0,
+      reb: parseStatNumber(pickStatValue(avg, "reb")) || 0,
+      ast: parseStatNumber(pickStatValue(avg, "ast")) || 0,
+      fg3m: parseStatNumber(pickStatValue(avg, "fg3m")) || 0,
+      fg3a: parseStatNumber(pickStatValue(avg, "fg3a")) || 0,
+      min: parseStatNumber(pickStatValue(avg, "min")) || 0
     };
   }
 
@@ -1099,7 +1139,7 @@ function updatePrediction(){
   const adj = Number(document.getElementById("predAdj").value) || 0;
 
   if(source === "loaded" && latestAnalysisData?.availableGameAverage){
-    const liveVal = Number(pickStatValue(latestAnalysisData.availableGameAverage, statKey));
+    const liveVal = parseStatNumber(pickStatValue(latestAnalysisData.availableGameAverage, statKey));
     if(Number.isFinite(liveVal)){
       baseInput.value = liveVal.toFixed(1);
     }
@@ -1126,9 +1166,9 @@ function updatePrediction(){
 }
 
 currentTrendState = {
-  last5: normalizeStatMap(sampleLast5),
-  last10: normalizeStatMap(sampleLast10),
-  avg: normalizeStatMap(sampleSeason),
+  last5: normalizeStatMap(sampleLast5, sampleGames, { mode: "avg", limit: 5 }),
+  last10: normalizeStatMap(sampleLast10, sampleGames, { mode: "avg", limit: 10 }),
+  avg: normalizeStatMap(sampleSeason, sampleGames, { mode: "avg" }),
   gamesAnalyzed: sampleGames.length
 };
 
