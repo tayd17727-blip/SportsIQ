@@ -693,10 +693,41 @@ return 0.5 * (1 + sign * erf);
 function normalizeTeamCode(rawOpp){
 if(!rawOpp) return "";
 const cleaned = String(rawOpp).replace(/^(vs\.?|@)\s*/i, "").trim().toLowerCase();
+if(!cleaned) return "";
 if(ouOpponentFactors[cleaned]) return cleaned;
-const found = Object.entries(ouOpponentFactors).find(([, info]) =>
-info.name.toLowerCase().includes(cleaned) || cleaned.includes(info.name.toLowerCase().split(" ").pop())
-);
+
+const aliasMap = {
+"golden state": "gsw",
+"gs": "gsw",
+"warriors": "gsw",
+"la lakers": "lal",
+"lakers": "lal",
+"la clippers": "lac",
+"clippers": "lac",
+"oklahoma city": "okc",
+"thunder": "okc",
+"new york": "nyk",
+"knicks": "nyk",
+"new orleans": "nop",
+"pelicans": "nop",
+"san antonio": "sas",
+"spurs": "sas",
+"philadelphia": "phi",
+"76ers": "phi",
+"sixers": "phi",
+"phoenix": "phx",
+"suns": "phx",
+"portland": "por",
+"trail blazers": "por",
+"blazers": "por"
+};
+if(aliasMap[cleaned]) return aliasMap[cleaned];
+
+const found = Object.entries(ouOpponentFactors).find(([, info]) => {
+const full = info.name.toLowerCase();
+const nick = full.split(" ").pop();
+return full === cleaned || full.includes(cleaned) || cleaned.includes(nick);
+});
 return found ? found[0] : cleaned;
 }
 
@@ -786,13 +817,22 @@ return Number(Math.max(0.15, Math.min(1.0, share * statusMult)).toFixed(2));
 
 function getAutomaticInjuries(player, oppKey){
 if(!Array.isArray(liveInjuryRecords) || !liveInjuryRecords.length) return [];
-const playerNameLower = String(player?.playerName || player?.name || "").toLowerCase();
-const playerTeamCode = normalizeTeamCode(player?.team_abbreviation || player?.team_name || player?.team?.abbreviation || player?.team?.name || "");
+const srcPlayer = player || latestAnalysisData || {};
+const playerNameLower = String(srcPlayer?.playerName || srcPlayer?.name || latestAnalysisData?.playerName || "").toLowerCase();
+const playerTeamCode = normalizeTeamCode(
+srcPlayer?.team_abbreviation ||
+srcPlayer?.team_name ||
+srcPlayer?.team?.abbreviation ||
+srcPlayer?.team?.name ||
+latestAnalysisData?.team_abbreviation ||
+latestAnalysisData?.team_name ||
+""
+);
 const oppCode = normalizeTeamCode(oppKey || "");
 
 return liveInjuryRecords
 .filter(rec => {
-const statusLower = String(rec.status || rec.injury_status || "").toLowerCase();
+const statusLower = String(rec.status || rec.injury_status || rec.injury || "").toLowerCase();
 if(!statusLower || statusLower === "available" || statusLower === "healthy") return false;
 
 const recName = String(rec.player_name || rec.player || rec.name || "").toLowerCase();
@@ -803,7 +843,7 @@ const sameTeam = Boolean(playerTeamCode && recTeamCode && recTeamCode === player
 const sameOpp = Boolean(oppCode && oppCode !== "neutral" && recTeamCode && recTeamCode === oppCode);
 return sameTeam || sameOpp;
 })
-.slice(0, 6)
+.slice(0, 8)
 .map(rec => {
 const name = rec.player_name || rec.player || rec.name || "Injured Player";
 const recTeamCode = normalizeTeamCode(rec.team_abbreviation || rec.team || rec.team_name || rec.opponent || "");
