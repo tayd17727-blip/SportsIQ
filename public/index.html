@@ -351,12 +351,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 </select>
 
 <label for="matchupOpponent">Opponent</label>
-<select id="matchupOpponent" onchange="updateMatchup()">
-<option value="celtics">Boston Celtics</option>
-<option value="knicks">New York Knicks</option>
-<option value="bucks">Milwaukee Bucks</option>
-<option value="magic">Orlando Magic</option>
-</select>
+<select id="matchupOpponent" onchange="updateMatchup()"></select>
 </div>
 
 <div id="matchupResults" class="matchup-box"></div>
@@ -417,14 +412,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 </select>
 
 <label for="ouOpponent">Opponent Matchup</label>
-<select id="ouOpponent" onchange="updateOverUnder()">
-<option value="neutral" selected>League Average (Neutral)</option>
-<option value="celtics">Boston Celtics</option>
-<option value="knicks">New York Knicks</option>
-<option value="bucks">Milwaukee Bucks</option>
-<option value="magic">Orlando Magic</option>
-<option value="pacers">Indiana Pacers</option>
-</select>
+<select id="ouOpponent" onchange="updateOverUnder()"></select>
 
 <label for="ouAdj">Matchup / Pace Adjustment (+/- pts)</label>
 <input id="ouAdj" type="number" step="0.5" value="0" oninput="updateOverUnder()">
@@ -556,12 +544,37 @@ tov:"Turnovers"
 const statOrder = ["pts","reb","ast","fg3m","fg3a","min","stl","blk","tov"];
 
 const ouOpponentFactors = {
-neutral:{ name:"League Average", defFactor:1.00, paceFactor:1.00 },
-celtics:{ name:"Boston Celtics", defFactor:0.96, paceFactor:0.98 },
-knicks:{ name:"New York Knicks", defFactor:0.98, paceFactor:0.98 },
-bucks:{ name:"Milwaukee Bucks", defFactor:1.01, paceFactor:1.02 },
-magic:{ name:"Orlando Magic", defFactor:0.95, paceFactor:0.98 },
-pacers:{ name:"Indiana Pacers", defFactor:1.03, paceFactor:1.04 }
+neutral: { name: "League Average (Neutral)", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+atl: { name: "Atlanta Hawks", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+bos: { name: "Boston Celtics", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 7 },
+bkn: { name: "Brooklyn Nets", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+cha: { name: "Charlotte Hornets", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+chi: { name: "Chicago Bulls", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+cle: { name: "Cleveland Cavaliers", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 7 },
+dal: { name: "Dallas Mavericks", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
+den: { name: "Denver Nuggets", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 7 },
+det: { name: "Detroit Pistons", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 7 },
+gsw: { name: "Golden State Warriors", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
+hou: { name: "Houston Rockets", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 8 },
+ind: { name: "Indiana Pacers", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+lac: { name: "LA Clippers", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
+lal: { name: "Los Angeles Lakers", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
+mem: { name: "Memphis Grizzlies", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 7 },
+mia: { name: "Miami Heat", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 6 },
+mil: { name: "Milwaukee Bucks", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 7 },
+min: { name: "Minnesota Timberwolves", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 8 },
+nop: { name: "New Orleans Pelicans", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+nyk: { name: "New York Knicks", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 8 },
+okc: { name: "Oklahoma City Thunder", defFactor: 1.00, paceFactor: 1.00, defense: 9, rebounding: 7 },
+orl: { name: "Orlando Magic", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 8 },
+phi: { name: "Philadelphia 76ers", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
+phx: { name: "Phoenix Suns", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
+por: { name: "Portland Trail Blazers", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 6 },
+sac: { name: "Sacramento Kings", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 6 },
+sas: { name: "San Antonio Spurs", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 8 },
+tor: { name: "Toronto Raptors", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 6 },
+uta: { name: "Utah Jazz", defFactor: 1.00, paceFactor: 1.00, defense: 4, rebounding: 6 },
+was: { name: "Washington Wizards", defFactor: 1.00, paceFactor: 1.00, defense: 4, rebounding: 5 }
 };
 
 let latestAnalysisData = null;
@@ -664,6 +677,26 @@ if(!Number.isFinite(baseAvg)) return manualAdj;
 const combinedFactor = oppDefFactor * paceFactor;
 const autoDelta = baseAvg * (combinedFactor - 1);
 return Number((autoDelta + manualAdj).toFixed(2));
+}
+
+function populateOpponentSelect(){
+["ouOpponent", "matchupOpponent"].forEach((selectId, idx)=>{
+const select = document.getElementById(selectId);
+if(!select) return;
+const defaultVal = idx === 0 ? "neutral" : "bos";
+const currentVal = select.value || defaultVal;
+select.innerHTML = "";
+
+Object.entries(ouOpponentFactors).forEach(([key, team])=>{
+if(idx === 1 && key === "neutral") return;
+const opt = document.createElement("option");
+opt.value = key;
+opt.textContent = team.name;
+select.appendChild(opt);
+});
+
+select.value = ouOpponentFactors[currentVal] ? currentVal : defaultVal;
+});
 }
 
 function updateOverUnder(){
@@ -1172,7 +1205,7 @@ function updateMatchup(){
 const box = document.getElementById("matchupResults");
 if(!box) return;
 const playerKey = document.getElementById("matchupPlayer")?.value || "player1";
-const opponentKey = document.getElementById("matchupOpponent")?.value || "celtics";
+const opponentKey = document.getElementById("matchupOpponent")?.value || "bos";
 
 const players = {
 player1:{
@@ -1193,15 +1226,8 @@ away:19.8
 }
 };
 
-const opponents = {
-celtics:{name:"Boston Celtics",defense:8,rebounding:7},
-knicks:{name:"New York Knicks",defense:7,rebounding:9},
-bucks:{name:"Milwaukee Bucks",defense:6,rebounding:8},
-magic:{name:"Orlando Magic",defense:9,rebounding:8}
-};
-
 const p = players[playerKey] || players.player1;
-const o = opponents[opponentKey] || opponents.celtics;
+const o = ouOpponentFactors[opponentKey] || ouOpponentFactors.bos;
 
 box.innerHTML =
 "<h3>"+escapeHTML(p.name)+" vs. "+escapeHTML(o.name)+"</h3>"+
@@ -1211,7 +1237,7 @@ box.innerHTML =
 "<p>Home points: "+p.home+" | Away points: "+p.away+"</p>"+
 "<p>Difference: "+(p.home - p.away).toFixed(1)+"</p>"+
 "<h4>Opponent Profile</h4>"+
-"<p>Defensive rating: "+o.defense+"/10 | Rebounding: "+o.rebounding+"/10</p>";
+"<p>Defensive rating: "+(o.defense ?? 5)+"/10 | Rebounding: "+(o.rebounding ?? 5)+"/10</p>";
 }
 
 function getPlayerComparisonPool(){
@@ -1319,9 +1345,9 @@ renderStats("season", sampleSeason, null);
 renderConsistency();
 renderStats("trends", sampleTrends, null);
 renderGames(sampleGames);
+populateOpponentSelect();
 updateMatchup();
 updatePlayerVsPlayer();
-populateOpponentSelect();
 updateOverUnder();
 updatePrediction();
 </script>
