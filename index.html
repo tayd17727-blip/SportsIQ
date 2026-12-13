@@ -60,6 +60,43 @@ pre{
   overflow-wrap:anywhere;
   color:#d8e7fa
 }
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:#d8e7fa
+}
+.team-card{
+  background:#263b59;
+  padding:14px;
+  border-radius:10px;
+  margin-top:12px
+}
+.team-header{
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+.team-header img{
+  width:52px;
+  height:52px;
+  object-fit:contain
+}
+.team-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px
+}
+.team-actions button{
+  padding:8px 12px;
+  font-size:.9rem
+}
+.team-extra{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid #40516b
+}
+</style>
 </style>
 </head>
 
@@ -75,8 +112,9 @@ Sports statistics, player performance and team matchup analysis.
 <h2>Team Search</h2>
 <input id="team" placeholder="Enter a team name">
 <button onclick="searchTeam()">Search Teams</button>
-<pre id="teamResult">Team results appear here.</pre>
+<div id="teamResult" class="note">Team results appear here.</div>
 </section>
+
 
 <section>
 <h2>Player Search</h2>
@@ -151,17 +189,89 @@ async function getJSON(url){
   return data;
 }
 
-function searchTeam(){
+async function searchTeam(){
   const q=document.getElementById("team").value.trim();
   if(!q)return;
 
   const result=document.getElementById("teamResult");
-  result.textContent="Searching...";
+  result.textContent="Searching teams...";
 
-  getJSON("/api/team-search?name="+encodeURIComponent(q))
-    .then(data=>result.textContent=JSON.stringify(data,null,2))
-    .catch(error=>result.textContent=error.message);
+  try{
+    const data=await getJSON("/api/team-search?name="+encodeURIComponent(q));
+    const teams=data.teams || [];
+
+    if(!teams.length){
+      result.textContent="No teams found.";
+      return;
+    }
+
+    result.innerHTML="";
+
+    teams.slice(0,8).forEach(team=>{
+      const card=document.createElement("div");
+      card.className="team-card";
+
+      const badge=team.strBadge
+        ? `<img src="${escapeHTML(team.strBadge)}" alt="">`
+        : "";
+
+      card.innerHTML=`
+        <div class="team-header">
+          ${badge}
+          <div>
+            <strong>${escapeHTML(team.strTeam || "Unknown Team")}</strong>
+            <div class="note">${escapeHTML(team.strLeague || "")} • ${escapeHTML(team.strSport || "")}</div>
+            <div class="note">Stadium: ${escapeHTML(team.strStadium || "N/A")}</div>
+          </div>
+        </div>
+        <div class="team-actions">
+          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','players',this)">Roster</button>
+          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','recent',this)">Recent Games</button>
+          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','next',this)">Upcoming Games</button>
+        </div>
+        <div class="team-extra" id="team-extra-${escapeHTML(team.idTeam)}" hidden></div>
+      `;
+
+      result.appendChild(card);
+    });
+  }catch(error){
+    result.textContent="Team search failed: "+error.message;
+  }
 }
+
+async function loadTeamExtra(teamId,type){
+  const box=document.getElementById("team-extra-"+teamId);
+  box.hidden=false;
+  box.textContent="Loading...";
+
+  try{
+    const data=await getJSON(`/api/team/${encodeURIComponent(teamId)}/${type}`);
+
+    if(type==="players"){
+      const roster=data.player || [];
+      if(!roster.length){
+        box.textContent="No roster data available.";
+        return;
+      }
+      box.innerHTML=roster.map(p=>
+        `<div><strong>${escapeHTML(p.strPlayer)}</strong> — ${escapeHTML(p.strPosition || "Player")}</div>`
+      ).join("");
+      return;
+    }
+
+    const events=data.results || data.events || [];
+    if(!events.length){
+      box.textContent="No games found.";
+      return;
+    }
+    box.innerHTML=events.slice(0,5).map(e=>
+      `<div>${escapeHTML(e.dateEvent || "")}: <strong>${escapeHTML(e.strEvent || "")}</strong> ${e.intHomeScore!=null ? `(${e.intHomeScore}-${e.intAwayScore})` : ""}</div>`
+    ).join("");
+  }catch(error){
+    box.textContent="Error: "+error.message;
+  }
+}
+
 
 async function searchPlayer(){
   const q=document.getElementById("player").value.trim();
