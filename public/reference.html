@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SportsIQ — Injuries, Glossary &amp; Debug</title>
+<title>SportsIQ — Injuries, Reference &amp; NFL Roster</title>
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,sans-serif;margin:0;background:#101827;color:#f4f7fb}
@@ -13,6 +13,7 @@
   a.btn,button{font:inherit;padding:10px 14px;border-radius:8px;border:0;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
   button,.primary{background:#69b6ff;color:#071525}
   .secondary{background:#263b59;color:#e6f0fc;border:1px solid #446496}
+  input{font:inherit;padding:10px;border-radius:8px;border:0;width:min(100%,420px)}
   pre{background:#0e1624;padding:12px;border-radius:8px;overflow:auto;font-size:.85rem}
   .note{color:#b8c8dc;font-size:.92rem}
   li{margin:6px 0}
@@ -20,7 +21,7 @@
 </head>
 <body>
 <main>
-  <h1>🩺 Injuries, Glossary &amp; Debug</h1>
+  <h1>🩺 Injuries, Reference &amp; NFL Roster</h1>
   <div class="nav">
     <a class="btn secondary" href="index.html">Hub</a>
     <a class="btn secondary" href="matchups.html">Matchups &amp; O/U</a>
@@ -28,9 +29,17 @@
   </div>
 
   <section>
+    <h2>Full NFL Roster Browser (32 Teams)</h2>
+    <button type="button" onclick="showFullNflList()">Load All NFL Players</button>
+    <input id="nflFilterInput" placeholder="Filter by name, team, or position..." oninput="renderFilteredNflList()" style="margin-top:8px">
+    <div id="fullNflCount" class="note">Click Load All NFL Players to fetch rosters across all 32 teams.</div>
+    <div id="fullNflList"></div>
+  </section>
+
+  <section>
     <h2>Injury Center &amp; Season-Ending Filter</h2>
     <p class="note">Players marked out for the season or credited with 0 games played are excluded from active split averages.</p>
-    <button type="button" onclick="testInjuryFilter()">Run Injury Filter Check</button>
+    <button type="button" class="secondary" onclick="testInjuryFilter()">Run Injury Filter Check</button>
     <div id="injuryCheckOutput" class="note">Click to verify out-for-season filtering on sample records.</div>
   </section>
 
@@ -50,64 +59,55 @@
     <button type="button" class="secondary" onclick="clearSession()">Clear Session State</button>
     <pre id="debugBox"></pre>
   </section>
-
- <section>
-  <h2>Full NFL Player Directory</h2>
-  <button type="button" class="secondary" onclick="showFullNflList()">Load All NFL Players</button>
-  <input id="nflFilterInput" placeholder="Filter by name, team, or position..." oninput="renderFilteredNflList()" style="margin-top:8px">
-  <div id="fullNflCount" class="note"></div>
-  <div id="fullNflList"></div>
-</section>
-
 </main>
 
 <script src="js/sports-data.js"></script>
 <script>
- let allNflPlayersCache = [];
+  let allNflPlayersCache = [];
 
-async function showFullNflList() {
-  const countEl = document.getElementById("fullNflCount");
-  const listEl = document.getElementById("fullNflList");
-  countEl.textContent = "Loading all 32 NFL team rosters...";
-  listEl.innerHTML = "";
-  allNflPlayersCache = await fetchAllNflPlayers();
-  renderFilteredNflList();
-}
+  async function showFullNflList() {
+    const countEl = document.getElementById("fullNflCount");
+    const listEl = document.getElementById("fullNflList");
+    countEl.textContent = "Loading all 32 NFL team rosters...";
+    listEl.innerHTML = "";
+    allNflPlayersCache = await fetchAllNflPlayers();
+    renderFilteredNflList();
+  }
 
-function renderFilteredNflList() {
-  const q = normalizeText(document.getElementById("nflFilterInput")?.value || "");
-  const countEl = document.getElementById("fullNflCount");
-  const listEl = document.getElementById("fullNflList");
-  if (!allNflPlayersCache.length) return;
+  function renderFilteredNflList() {
+    const q = normalizeText(document.getElementById("nflFilterInput")?.value || "");
+    const countEl = document.getElementById("fullNflCount");
+    const listEl = document.getElementById("fullNflList");
+    if (!allNflPlayersCache.length) return;
 
-  const filtered = q
-    ? allNflPlayersCache.filter(p =>
-        normalizeText(p.name).includes(q) ||
-        normalizeText(p.team_name).includes(q) ||
-        normalizeText(p.position).includes(q)
-      )
-    : allNflPlayersCache;
+    const filtered = q
+      ? allNflPlayersCache.filter(p =>
+          normalizeText(p.name).includes(q) ||
+          normalizeText(p.team_name).includes(q) ||
+          normalizeText(p.position).includes(q)
+        )
+      : allNflPlayersCache;
 
-  const preview = filtered.slice(0, 100);
-  countEl.textContent = `Showing ${preview.length} of ${filtered.length} NFL players (${allNflPlayersCache.length} total across 32 teams).`;
+    const preview = filtered.slice(0, 100);
+    countEl.textContent = `Showing ${preview.length} of ${filtered.length} NFL players (${allNflPlayersCache.length} total across 32 teams).`;
 
-  listEl.innerHTML = "";
-  preview.forEach(p => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "secondary";
-    btn.style.display = "block";
-    btn.style.width = "100%";
-    btn.style.textAlign = "left";
-    btn.style.margin = "4px 0";
-    btn.textContent = `${p.name} — ${p.team_name} (${p.position})`;
-    btn.onclick = () => {
-      saveSportsSession({ activeSport: "nfl", player: p });
-      window.location.href = "index.html";
-    };
-    listEl.appendChild(btn);
-  });
-}
+    listEl.innerHTML = "";
+    preview.forEach(p => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "secondary";
+      btn.style.display = "block";
+      btn.style.width = "100%";
+      btn.style.textAlign = "left";
+      btn.style.margin = "4px 0";
+      btn.textContent = `${p.name} — ${p.team_name} (${p.position})`;
+      btn.onclick = () => {
+        saveSportsSession({ activeSport: "nfl", player: p, games: [] });
+        window.location.href = "index.html";
+      };
+      listEl.appendChild(btn);
+    });
+  }
 
   function testInjuryFilter() {
     const sample = [
