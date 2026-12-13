@@ -78,6 +78,26 @@ button:disabled{opacity:.5}
 .stat h3{font-size:13px;color:#b8c8dc;margin:0}
 .stat strong{display:block;font-size:25px;margin-top:4px}
 .stat small{display:block;color:#b8c8dc;font-size:12px;margin-top:4px}
+.glossary-list{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px
+}
+@media(min-width:640px){
+  .glossary-list{
+    grid-template-columns:1fr 1fr
+  }
+}
+.glossary-item{
+  background:#263b59;
+  padding:14px;
+  border-radius:10px
+}
+.glossary-item strong{
+  display:block;
+  color:#69b6ff;
+  margin-bottom:4px
+}
 table{width:100%;border-collapse:collapse}
 td,th{
   padding:9px;
@@ -160,7 +180,7 @@ Sports statistics, player performance and team matchup analysis.
 <div id="season" class="grid"></div>
 
 <h3>Performance Consistency</h3>
-<p class="note">Shows standard deviation (SD) and game-to-game spread (Min–Max / Range). Lower numbers mean more consistent results.</p>
+<p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
 <div id="consistency" class="grid"></div>
 
 <h3>Recent Trends</h3>
@@ -283,6 +303,43 @@ Sports statistics, player performance and team matchup analysis.
     <li><a href="/api/bigballs-player-search?name=Maxey" target="_blank" style="color:#69b6ff">Test Player Search (Maxey)</a></li>
     <li><a href="/api/team-search?name=Lakers" target="_blank" style="color:#69b6ff">Test Team Search (Lakers)</a></li>
   </ul>
+</section>
+
+<section>
+  <h2>Glossary</h2>
+  <p class="note">Quick definitions for the stats and metrics used across SportsIQ.</p>
+
+  <div class="glossary-list">
+    <div class="glossary-item">
+      <strong>SD (Standard Deviation)</strong>
+      <p class="note">Measures how much a player's game-by-game numbers typically swing around their average. Lower SD means steadier, more predictable games.</p>
+    </div>
+
+    <div class="glossary-item">
+      <strong>Avg (Average)</strong>
+      <p class="note">The mean stat per game across the player's available analyzed games (Points, Rebounds, Assists, etc.).</p>
+    </div>
+
+    <div class="glossary-item">
+      <strong>Min – Max &amp; Range</strong>
+      <p class="note">Min and Max are the lowest and highest single-game totals in the sample. Range is Max minus Min (the full spread from worst to best game).</p>
+    </div>
+
+    <div class="glossary-item">
+      <strong>Last 5 / Last 10 Games</strong>
+      <p class="note">Per-game averages over the player's most recent 5 or 10 games to capture short-term form.</p>
+    </div>
+
+    <div class="glossary-item">
+      <strong>Recent Trend</strong>
+      <p class="note">Compares recent scoring/rebounding/assist momentum against the broader sample. Positive values show upward momentum; negative values show a dip.</p>
+    </div>
+
+    <div class="glossary-item">
+      <strong>Baseline &amp; Adjustment</strong>
+      <p class="note">In Future Predictions, Baseline is your starting per-game average and Adjustment (+/-) lets you factor in opponent defense, game pace, or rest.</p>
+    </div>
+  </div>
 </section>
 
 </main>
@@ -470,12 +527,16 @@ async function loadAnalysis(player){
       " | "+escapeHTML(player.league_name || "")+"</p>"+
       "<p>Games analyzed: "+(data.gamesAnalyzed ?? "-")+"</p>";
 
-    const gamesList = data.games || [];
+    const logs=await getJSON(
+      "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
+    );
+    const gamesList = data.games || logs.data || [];
+    const avgMap = data.availableGameAverage || {};
 
     renderStats("last5",data.last5 || {});
     renderStats("last10",data.last10 || {});
-    renderStats("season",data.availableGameAverage || {});
-    renderConsistency("consistency",data.consistency || {},gamesList);
+    renderStats("season",avgMap);
+    renderConsistency("consistency",data.consistency || {},gamesList,avgMap);
 
     renderStats("trends",{
       pts:data.recentTrend?.points,
@@ -483,14 +544,7 @@ async function loadAnalysis(player){
       ast:data.recentTrend?.assists
     });
 
-    if(data.games){
-      renderGames(data.games);
-    }else{
-      const logs=await getJSON(
-        "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
-      );
-      renderGames(logs.data || []);
-    }
+    renderGames(gamesList);
 
   }catch(error){
     document.getElementById("playerInfo").textContent=
@@ -519,7 +573,7 @@ function renderStats(targetId,data){
   });
 }
 
-function renderConsistency(targetId,data,games){
+function renderConsistency(targetId,data,games,avgMap){
   const container=document.getElementById(targetId);
   container.innerHTML="";
 
@@ -531,10 +585,15 @@ function renderConsistency(targetId,data,games){
     heading.textContent=stats[key] || key;
 
     const value=document.createElement("strong");
-    const sd=Number(data[key]);
-    value.textContent=Number.isFinite(sd) ? sd.toFixed(2) : "-";
-
     const sub=document.createElement("small");
+
+    const sd=Number(data[key]);
+    const sdText=Number.isFinite(sd) ? sd.toFixed(2) : "-";
+    value.textContent=sdText;
+
+    const avgNum=Number(avgMap?.[key]);
+    const avgText=Number.isFinite(avgNum) ? avgNum.toFixed(1) : "-";
+
     const vals=(games || [])
       .map(g=>Number(g[key]))
       .filter(n=>Number.isFinite(n));
@@ -543,9 +602,9 @@ function renderConsistency(targetId,data,games){
       const min=Math.min(...vals);
       const max=Math.max(...vals);
       const range=(max-min).toFixed(1);
-      sub.textContent=`SD • Min ${min} – Max ${max} (Range ${range})`;
+      sub.textContent=`Avg ${avgText} • Min ${min}–Max ${max} (Range ${range})`;
     }else{
-      sub.textContent="Std. deviation (SD)";
+      sub.textContent=`Avg ${avgText} • Std. deviation (SD)`;
     }
 
     card.append(heading,value,sub);
@@ -760,7 +819,7 @@ function updatePrediction(){
 renderStats("last5", sampleLast5);
 renderStats("last10", sampleLast10);
 renderStats("season", sampleSeason);
-renderConsistency("consistency", sampleConsistency, sampleGames);
+renderConsistency("consistency", sampleConsistency, sampleGames, sampleSeason);
 renderStats("trends", sampleTrends);
 renderGames(sampleGames);
 updateMatchup();
