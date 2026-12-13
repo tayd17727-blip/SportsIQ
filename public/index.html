@@ -457,7 +457,6 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 
 <div id="predResults" class="matchup-box"></div>
 </div>
-</div>
 </details>
 
 <details class="panel">
@@ -545,36 +544,36 @@ const statOrder = ["pts","reb","ast","fg3m","fg3a","min","stl","blk","tov"];
 
 const ouOpponentFactors = {
 neutral: { name: "League Average (Neutral)", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-atl: { name: "Atlanta Hawks", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-bos: { name: "Boston Celtics", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 7 },
-bkn: { name: "Brooklyn Nets", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-cha: { name: "Charlotte Hornets", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-chi: { name: "Chicago Bulls", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-cle: { name: "Cleveland Cavaliers", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 7 },
+atl: { name: "Atlanta Hawks", defFactor: 1.01, paceFactor: 1.01, defense: 5, rebounding: 6 },
+bos: { name: "Boston Celtics", defFactor: 0.96, paceFactor: 0.98, defense: 8, rebounding: 7 },
+bkn: { name: "Brooklyn Nets", defFactor: 1.02, paceFactor: 0.99, defense: 5, rebounding: 5 },
+cha: { name: "Charlotte Hornets", defFactor: 1.02, paceFactor: 1.00, defense: 5, rebounding: 6 },
+chi: { name: "Chicago Bulls", defFactor: 1.03, paceFactor: 1.02, defense: 4, rebounding: 6 },
+cle: { name: "Cleveland Cavaliers", defFactor: 0.97, paceFactor: 0.99, defense: 8, rebounding: 7 },
 dal: { name: "Dallas Mavericks", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
-den: { name: "Denver Nuggets", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 7 },
-det: { name: "Detroit Pistons", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 7 },
-gsw: { name: "Golden State Warriors", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
-hou: { name: "Houston Rockets", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 8 },
-ind: { name: "Indiana Pacers", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-lac: { name: "LA Clippers", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
+den: { name: "Denver Nuggets", defFactor: 0.99, paceFactor: 0.99, defense: 6, rebounding: 7 },
+det: { name: "Detroit Pistons", defFactor: 0.97, paceFactor: 1.00, defense: 7, rebounding: 7 },
+gsw: { name: "Golden State Warriors", defFactor: 0.99, paceFactor: 1.00, defense: 6, rebounding: 6 },
+hou: { name: "Houston Rockets", defFactor: 0.98, paceFactor: 0.99, defense: 7, rebounding: 8 },
+ind: { name: "Indiana Pacers", defFactor: 1.02, paceFactor: 1.03, defense: 5, rebounding: 5 },
+lac: { name: "LA Clippers", defFactor: 0.99, paceFactor: 0.98, defense: 6, rebounding: 6 },
 lal: { name: "Los Angeles Lakers", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
-mem: { name: "Memphis Grizzlies", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 7 },
-mia: { name: "Miami Heat", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 6 },
-mil: { name: "Milwaukee Bucks", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 7 },
-min: { name: "Minnesota Timberwolves", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 8 },
-nop: { name: "New Orleans Pelicans", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-nyk: { name: "New York Knicks", defFactor: 1.00, paceFactor: 1.00, defense: 7, rebounding: 8 },
-okc: { name: "Oklahoma City Thunder", defFactor: 1.00, paceFactor: 1.00, defense: 9, rebounding: 7 },
-orl: { name: "Orlando Magic", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 8 },
+mem: { name: "Memphis Grizzlies", defFactor: 0.99, paceFactor: 1.01, defense: 6, rebounding: 7 },
+mia: { name: "Miami Heat", defFactor: 0.98, paceFactor: 0.97, defense: 7, rebounding: 6 },
+mil: { name: "Milwaukee Bucks", defFactor: 1.02, paceFactor: 1.01, defense: 6, rebounding: 7 },
+min: { name: "Minnesota Timberwolves", defFactor: 0.96, paceFactor: 0.98, defense: 8, rebounding: 8 },
+nop: { name: "New Orleans Pelicans", defFactor: 1.02, paceFactor: 1.00, defense: 5, rebounding: 6 },
+nyk: { name: "New York Knicks", defFactor: 0.98, paceFactor: 0.97, defense: 7, rebounding: 8 },
+okc: { name: "Oklahoma City Thunder", defFactor: 0.95, paceFactor: 1.01, defense: 9, rebounding: 7 },
+orl: { name: "Orlando Magic", defFactor: 0.96, paceFactor: 0.97, defense: 8, rebounding: 8 },
 phi: { name: "Philadelphia 76ers", defFactor: 1.00, paceFactor: 1.00, defense: 6, rebounding: 6 },
-phx: { name: "Phoenix Suns", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 5 },
-por: { name: "Portland Trail Blazers", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 6 },
-sac: { name: "Sacramento Kings", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 6 },
-sas: { name: "San Antonio Spurs", defFactor: 1.00, paceFactor: 1.00, defense: 8, rebounding: 8 },
-tor: { name: "Toronto Raptors", defFactor: 1.00, paceFactor: 1.00, defense: 5, rebounding: 6 },
-uta: { name: "Utah Jazz", defFactor: 1.00, paceFactor: 1.00, defense: 4, rebounding: 6 },
-was: { name: "Washington Wizards", defFactor: 1.00, paceFactor: 1.00, defense: 4, rebounding: 5 }
+phx: { name: "Phoenix Suns", defFactor: 1.01, paceFactor: 1.00, defense: 5, rebounding: 6 },
+por: { name: "Portland Trail Blazers", defFactor: 1.02, paceFactor: 1.01, defense: 5, rebounding: 6 },
+sac: { name: "Sacramento Kings", defFactor: 1.02, paceFactor: 1.01, defense: 5, rebounding: 6 },
+sas: { name: "San Antonio Spurs", defFactor: 0.97, paceFactor: 1.01, defense: 8, rebounding: 8 },
+tor: { name: "Toronto Raptors", defFactor: 1.01, paceFactor: 1.00, defense: 5, rebounding: 6 },
+uta: { name: "Utah Jazz", defFactor: 1.03, paceFactor: 1.00, defense: 4, rebounding: 6 },
+was: { name: "Washington Wizards", defFactor: 1.03, paceFactor: 1.01, defense: 4, rebounding: 5 }
 };
 
 let latestAnalysisData = null;
@@ -672,11 +671,37 @@ const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(
 return 0.5 * (1 + sign * erf);
 }
 
-function getMatchupPointsAdjustment(baseAvg, oppDefFactor = 1, paceFactor = 1, manualAdj = 0){
+function normalizeTeamCode(rawOpp){
+if(!rawOpp) return "";
+return String(rawOpp).replace(/^(vs\.?|@)\s*/i, "").trim().toLowerCase();
+}
+
+function getOpponentSplitStats(gamesList, oppKey, baseMean){
+if(!Array.isArray(gamesList) || !gamesList.length || oppKey === "neutral") return null;
+const target = normalizeTeamCode(oppKey);
+const matchedPts = gamesList
+.filter(g => normalizeTeamCode(g.opponent || g.opp || g.team_abbreviation || g.opponent_abbr) === target)
+.map(g => getGameStatValue(g, "pts"))
+.filter(Number.isFinite);
+
+if(!matchedPts.length) return null;
+const h2hAvg = calcMean(matchedPts);
+if(h2hAvg === null || !Number.isFinite(baseMean)) return null;
+
+const h2hWeight = 0.25;
+const splitDelta = (h2hAvg - baseMean) * h2hWeight;
+return {
+gamesCount: matchedPts.length,
+h2hAvg,
+splitDelta
+};
+}
+
+function getMatchupPointsAdjustment(baseAvg, oppDefFactor = 1, paceFactor = 1, manualAdj = 0, splitDelta = 0){
 if(!Number.isFinite(baseAvg)) return manualAdj;
 const combinedFactor = oppDefFactor * paceFactor;
 const autoDelta = baseAvg * (combinedFactor - 1);
-return Number((autoDelta + manualAdj).toFixed(2));
+return Number((autoDelta + splitDelta + manualAdj).toFixed(2));
 }
 
 function populateOpponentSelect(){
@@ -747,9 +772,11 @@ const hitPushPct = ((pushCount / total) * 100).toFixed(1);
 
 const baseMean = calcMean(ptsVals);
 const opp = ouOpponentFactors[oppKey] || ouOpponentFactors.neutral;
-const oppDefFactor = opp.defFactor ?? 1;
-const paceFactor = opp.paceFactor ?? 1;
-const totalAdj = getMatchupPointsAdjustment(baseMean, oppDefFactor, paceFactor, manualAdj);
+const oppDefFactor = Number(opp.defFactor) || 1;
+const paceFactor = Number(opp.paceFactor) || 1;
+const splitInfo = getOpponentSplitStats(sourceGames, oppKey, baseMean);
+const splitDelta = splitInfo ? splitInfo.splitDelta : 0;
+const totalAdj = getMatchupPointsAdjustment(baseMean, oppDefFactor, paceFactor, manualAdj, splitDelta);
 const adjMean = Math.max(0, baseMean + totalAdj);
 
 const sdRaw = calcSD(ptsVals);
@@ -760,6 +787,9 @@ const modelOverPct = (100 - Number(modelUnderPct)).toFixed(1);
 
 const subjectName = latestAnalysisData?.playerName || "Sample Player";
 const shiftSign = totalAdj >= 0 ? "+" : "";
+const splitNote = splitInfo
+? " • vs. "+escapeHTML(oppKey.toUpperCase())+" ("+splitInfo.gamesCount+"g): "+splitInfo.h2hAvg.toFixed(1)+" PPG avg (25% weight)"
+: "";
 
 box.innerHTML =
 "<h3>"+escapeHTML(subjectName)+" vs. "+escapeHTML(opp.name)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
@@ -768,7 +798,32 @@ box.innerHTML =
 "<p><strong>Model Likelihood (SD "+sd.toFixed(1)+"):</strong> "+
 '<span class="delta-up">Over '+modelOverPct+'%</span> • '+
 '<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
-'<p class="note">Combines historical game hit rate with normal-curve probability from adjusted mean and SD.</p>';
+'<p class="note">Combines hit rate, team defense/pace ('+oppDefFactor.toFixed(2)+'x / '+paceFactor.toFixed(2)+'x), manual adjustment, and normal-curve probability'+splitNote+'.</p>';
+}
+
+async function loadLiveTeamFactors(){
+try{
+const data = await getJSON("/api/nba/team-factors");
+const incoming = data?.factors || data?.data || {};
+let changed = false;
+
+Object.entries(incoming).forEach(([rawKey, val])=>{
+const key = normalizeTeamCode(rawKey);
+if(!ouOpponentFactors[key] || !val) return;
+if(Number.isFinite(Number(val.defFactor))) ouOpponentFactors[key].defFactor = Number(val.defFactor);
+if(Number.isFinite(Number(val.paceFactor))) ouOpponentFactors[key].paceFactor = Number(val.paceFactor);
+if(Number.isFinite(Number(val.defense))) ouOpponentFactors[key].defense = Number(val.defense);
+if(Number.isFinite(Number(val.rebounding))) ouOpponentFactors[key].rebounding = Number(val.rebounding);
+changed = true;
+});
+
+if(changed){
+updateMatchup();
+updateOverUnder();
+}
+}catch{
+// Keep built-in ouOpponentFactors seamlessly when route is unavailable
+}
 }
 
 function computeWindowMapFromGames(games, limit){
@@ -1237,7 +1292,7 @@ box.innerHTML =
 "<p>Home points: "+p.home+" | Away points: "+p.away+"</p>"+
 "<p>Difference: "+(p.home - p.away).toFixed(1)+"</p>"+
 "<h4>Opponent Profile</h4>"+
-"<p>Defensive rating: "+(o.defense ?? 5)+"/10 | Rebounding: "+(o.rebounding ?? 5)+"/10</p>";
+"<p>Defensive rating: "+(o.defense ?? 5)+"/10 | Rebounding: "+(o.rebounding ?? 5)+"/10 | Def/Pace: "+(o.defFactor ?? 1).toFixed(2)+"x / "+(o.paceFactor ?? 1).toFixed(2)+"x</p>";
 }
 
 function getPlayerComparisonPool(){
@@ -1350,6 +1405,7 @@ updateMatchup();
 updatePlayerVsPlayer();
 updateOverUnder();
 updatePrediction();
+loadLiveTeamFactors();
 </script>
 </body>
 </html>
