@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SportsIQ — Matchups &amp; Props</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;margin:0;background:#101827;color:#f4f7fb}
+  main{max-width:940px;margin:auto;padding:20px}
+  section{background:#1b2940;padding:18px;border-radius:14px;margin:14px 0}
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  a.btn,button{font:inherit;padding:10px 14px;border-radius:8px;border:0;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+  button,.primary{background:#69b6ff;color:#071525}
+  .secondary{background:#263b59;color:#e6f0fc;border:1px solid #446496}
+  input,select{font:inherit;padding:10px;border-radius:8px;border:0;margin:4px 6px 4px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px}
+  .stat{background:#263b59;padding:12px;border-radius:10px}
+  .note{color:#b8c8dc;font-size:.92rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>📊 Matchups, Over/Under &amp; Predictions</h1>
+  <div class="nav">
+    <a class="btn secondary" href="index.html">Hub</a>
+    <a class="btn primary" href="matchups.html">Matchups &amp; O/U</a>
+    <a class="btn secondary" href="reference.html">Injuries &amp; Reference</a>
+  </div>
+
+  <section>
+    <h2>Active Player Context</h2>
+    <div id="contextBanner" class="note">Reading session state...</div>
+  </section>
+
+  <section>
+    <h2>Over/Under Points Likelihood</h2>
+    <label>Stat Column:
+      <select id="statIndex"></select>
+    </label>
+    <label>Window:
+      <select id="windowSize">
+        <option value="all">All Loaded Games</option>
+        <option value="10">Last 10</option>
+        <option value="5">Last 5</option>
+      </select>
+    </label>
+    <label>Line:
+      <input id="ouLine" type="number" step="0.5" value="20.5" style="width:100px">
+    </label>
+    <button type="button" onclick="calcOverUnder()">Calculate O/U</button>
+    <div id="ouOutput" class="grid"></div>
+  </section>
+
+  <section>
+    <h2>Player vs. Opponent &amp; Future Prediction</h2>
+    <label>Opponent Filter:
+      <input id="oppFilter" placeholder="e.g. BOS, KC, @ PHI">
+    </label>
+    <label>Venue:
+      <select id="venueAdj">
+        <option value="0">Neutral / Even (0%)</option>
+        <option value="0.04">Home Boost (+4%)</option>
+        <option value="-0.04">Away Adjustment (-4%)</option>
+      </select>
+    </label>
+    <button type="button" onclick="calcMatchupPrediction()">Run Matchup &amp; Projection</button>
+    <div id="matchupOutput" class="grid"></div>
+  </section>
+</main>
+
+<script src="js/sports-data.js"></script>
+<script>
+  const state = loadSportsSession();
+  const sport = state.activeSport || "nba";
+  const player = state.player || null;
+  const games = Array.isArray(state.games) ? state.games : [];
+
+  function parseNumeric(val) {
+    if (val === undefined || val === null) return NaN;
+    const match = String(val).match(/-?\d+(\.\d+)?/);
+    return match ? Number(match[0]) : NaN;
+  }
+
+  function calcMean(arr) {
+    return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : NaN;
+  }
+
+  function calcSD(arr) {
+    if (arr.length < 2) return 0;
+    const m = calcMean(arr);
+    const v = arr.reduce((acc, x) => acc + Math.pow(x - m, 2), 0) / arr.length;
+    return Math.sqrt(v);
+  }
+
+  // Standard normal cumulative distribution function using error function approximation
+  function normalCDF(z) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(z));
+    const d = 0.3989423 * Math.exp(-z * z / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return z >= 0 ? 1 - p : p;
+  }
+
+  function populateStatSelect() {
+    const sel = document.getElementById("statIndex");
+    const labels = games[0]?.labels || ["PTS", "REB", "AST"];
+    sel.innerHTML = "";
+    labels.forEach((lbl, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = `${lbl} (col ${idx + 1})`;
+      sel.appendChild(opt);
+    });
+    document.getElementById("ouLine").value = SPORT_META[sport]?.defaultLine || "20.5";
+  }
+
+  function getSeries(statIdx, windowMode) {
+    const slice = windowMode === "all" ? games : games.slice(0, Number(windowMode));
+    return slice.map(g => parseNumeric(g.stats?.[statIdx])).filter(n => !Number.isNaN(n));
+  }
+
+  function calcOverUnder() {
+    const out = document.getElementById("ouOutput");
+    if (!games.length) {
+      out.innerHTML = '<div class="stat">Load a player on the Hub page first.</div>';
+      return;
+    }
+    const statIdx = Number(document.getElementById("statIndex").value || 0);
+    const mode = document.getElementById("windowSize").value;
+    const line = Number(document.getElementById("ouLine").value);
+    const vals = getSeries(statIdx, mode);
+    if (!vals.length || Number.isNaN(line)) {
+      out.innerHTML = '<div class="stat">Missing numeric values or valid line.</div>';
+      return;
+    }
+    const mean = calcMean(vals);
+    const sd = calcSD(vals);
+    const hits = vals.filter(v => v > line).length;
+    const hitRate = (hits / vals.length) * 100;
+    const probOver = sd > 0 ? (1 - normalCDF((line - mean) / sd)) * 100 : (mean > line ? 100 : 0);
+
+    out.innerHTML = `
+      <div class="stat"><div class="note">Sample Games</div><strong>${vals.length}</strong></div>
+      <div class="stat"><div class="note">Mean / SD</div><strong>${mean.toFixed(1)}</strong> / ${sd.toFixed(1)}</div>
+      <div class="stat"><div class="note">Hit Rate &gt; ${line}</div><strong>${hitRate.toFixed(0)}%</strong> (${hits}/${vals.length})</div>
+      <div class="stat"><div class="note">Normal Est. Over</div><strong>${probOver.toFixed(0)}%</strong></div>
+    `;
+  }
+
+  function calcMatchupPrediction() {
+    const out = document.getElementById("matchupOutput");
+    if (!games.length) {
+      out.innerHTML = '<div class="stat">Load a player on the Hub page first.</div>';
+      return;
+    }
+    const statIdx = Number(document.getElementById("statIndex").value || 0);
+    const oppQ = normalizeText(document.getElementById("oppFilter").value);
+    const adj = Number(document.getElementById("venueAdj").value || 0);
+
+    const oppGames = oppQ
+      ? games.filter(g => normalizeText(g.event).includes(oppQ))
+      : games;
+    const oppVals = oppGames.map(g => parseNumeric(g.stats?.[statIdx])).filter(n => !Number.isNaN(n));
+    const allVals = getSeries(statIdx, "all");
+
+    const baseMean = oppVals.length ? calcMean(oppVals) : calcMean(allVals);
+    const projected = Number.isNaN(baseMean) ? NaN : baseMean * (1 + adj);
+
+    out.innerHTML = `
+      <div class="stat"><div class="note">Matching Games</div><strong>${oppVals.length}</strong> ${oppQ ? "vs " + oppQ.toUpperCase() : "(all)"}</div>
+      <div class="stat"><div class="note">Baseline Avg</div><strong>${Number.isNaN(baseMean) ? "-" : baseMean.toFixed(1)}</strong></div>
+      <div class="stat"><div class="note">Projected Next</div><strong>${Number.isNaN(projected) ? "-" : projected.toFixed(1)}</strong></div>
+    `;
+  }
+
+  document.getElementById("contextBanner").innerHTML = player
+    ? `Sport: <strong>${SPORT_META[sport]?.label || sport.toUpperCase()}</strong> • Player: <strong>${player.name}</strong> (${player.team_name}) • Loaded Games: <strong>${games.length}</strong>`
+    : `Sport: <strong>${SPORT_META[sport]?.label || sport.toUpperCase()}</strong> • No player in session yet. <a href="index.html" style="color:#69b6ff">Select a player on Hub →</a>`;
+
+  populateStatSelect();
+  if (games.length) {
+    calcOverUnder();
+    calcMatchupPrediction();
+  }
+</script>
+</body>
+</html>
