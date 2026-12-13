@@ -237,6 +237,20 @@ margin-top:10px;
 padding-top:10px;
 border-top:1px solid #40516b
 }
+.roster-btn{
+display:block;
+width:100%;
+text-align:left;
+background:#1b2940;
+color:#f4f7fb;
+border:1px solid #446496;
+padding:9px 12px;
+margin:6px 0;
+font-weight:600
+}
+.roster-btn:hover{
+background:#2b4163
+}
 </style>
 </head>
 
@@ -715,6 +729,17 @@ throw new Error(data.error?.message || data.error || ("Request failed ("+respons
 return data;
 }
 
+function selectRosterPlayer(playerName){
+const name = String(playerName || "").trim();
+if(!name) return;
+const input = document.getElementById("player");
+if(input){
+input.value = name;
+input.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+searchPlayer();
+}
+
 async function searchTeam(){
 const q = document.getElementById("team").value.trim();
 const result = document.getElementById("teamResult");
@@ -780,9 +805,17 @@ if(!roster.length){
 box.textContent = "No roster data available.";
 return;
 }
-box.innerHTML = roster.map(p=>
-'<div><strong>'+escapeHTML(p.strPlayer)+'</strong> — '+escapeHTML(p.strPosition || "Player")+'</div>'
-).join("");
+box.innerHTML = "";
+roster.forEach(p=>{
+const playerName = p.strPlayer || p.name || "Player";
+const pos = p.strPosition || p.position || "Player";
+const btn = document.createElement("button");
+btn.type = "button";
+btn.className = "roster-btn";
+btn.textContent = playerName + " — " + pos;
+btn.onclick = () => selectRosterPlayer(playerName);
+box.appendChild(btn);
+});
 return;
 }
 
