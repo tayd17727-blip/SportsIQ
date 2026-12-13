@@ -1,537 +1,433 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SportsIQ</title>
+
 <style>
-body{font-family:Arial;background:#101827;color:white;padding:16px;margin:0}
-section{background:#1b2940;padding:16px;border-radius:12px;margin:14px 0}
-input,select,button{padding:11px;margin:5px 0;border:0;border-radius:7px;font-size:15px;max-width:100%;box-sizing:border-box}
-input{width:100%}
-button{background:#69b6ff;font-weight:bold}
-pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.result{font-size:18px;font-weight:bold;color:#69b6ff}
-.small{color:#bac9dc;font-size:13px}
+*{box-sizing:border-box}
+body{
+  font-family:system-ui,sans-serif;
+  margin:0;
+  background:#101827;
+  color:#f4f7fb
+}
+main{max-width:900px;margin:auto;padding:20px}
+section{
+  background:#1b2940;
+  padding:18px;
+  border-radius:14px;
+  margin:16px 0
+}
+input,button{
+  font:inherit;
+  padding:12px;
+  border-radius:8px;
+  border:0;
+  margin:4px 0
+}
+input{width:min(100%,400px)}
+button{
+  background:#69b6ff;
+  color:#071525;
+  font-weight:700;
+  cursor:pointer
+}
+button:disabled{opacity:.5}
+.note{color:#b8c8dc;font-size:.92rem}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+  gap:10px
+}
+.stat{
+  background:#263b59;
+  padding:14px;
+  border-radius:10px
+}
+.stat h3{font-size:13px;color:#b8c8dc;margin:0}
+.stat strong{font-size:25px}
+table{width:100%;border-collapse:collapse}
+td,th{
+  padding:9px;
+  border-bottom:1px solid #40516b;
+  text-align:left
+}
+.table-wrap{overflow-x:auto}
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:#d8e7fa
+}
+.team-card{
+  background:#263b59;
+  padding:14px;
+  border-radius:10px;
+  margin-top:12px
+}
+.team-header{
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+.team-header img{
+  width:52px;
+  height:52px;
+  object-fit:contain
+}
+.team-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px
+}
+.team-actions button{
+  padding:8px 12px;
+  font-size:.9rem
+}
+.team-extra{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid #40516b
+}
 </style>
 </head>
+
 <body>
+<main>
+
 <h1>🏆 SportsIQ</h1>
-<p class="small">Sports statistics, team comparisons and player projections.</p>
+<p class="note">
+Sports statistics, player performance and team matchup analysis.
+</p>
 
 <section>
-<h2>Team matchup analyzer</h2>
-<label>Sport</label>
-<select id="sport">
-<option>Basketball</option>
-<option>Football</option>
-<option>Baseball</option>
-<option>Hockey</option>
-<option>Soccer</option>
-<option>Tennis</option>
-<option>Other</option>
-</select>
-
-<div class="grid">
-<div>
-<h3>Team A</h3>
-<input id="teamA" placeholder="76ers">
-<input id="ratingA" type="number" value="85" placeholder="Team rating">
-<input id="formA" type="number" value="7" min="0" max="10" placeholder="Recent form / 10">
-</div>
-<div>
-<h3>Team B</h3>
-<input id="teamB" placeholder="Magic">
-<input id="ratingB" type="number" value="80" placeholder="Team rating">
-<input id="formB" type="number" value="6" min="0" max="10" placeholder="Recent form / 10">
-</div>
-</div>
-<button onclick="analyze()">Analyze matchup</button>
-<div id="matchResult" class="result"></div>
-<pre id="matchDetails"></pre>
-<p class="small">Estimates use your entered ratings and form scores. They are not official forecasts.</p>
+<h2>Team Search</h2>
+<input id="team" placeholder="Enter a team name (e.g. 76ers, Lakers)">
+<button onclick="searchTeam()">Search Teams</button>
+<div id="teamResult" class="note">Team results appear here.</div>
 </section>
 
 <section>
-<h2>Player projection tool</h2>
-<input id="playerName" placeholder="Player name">
-<label>Stat category</label>
-<select id="stat">
-<option>Points</option>
-<option>Rebounds</option>
-<option>Assists</option>
-<option>Passing yards</option>
-<option>Rushing yards</option>
-<option>Receiving yards</option>
-<option>Goals</option>
-<option>Hits</option>
-<option>Other</option>
-</select>
-<input id="average" type="number" value="20" placeholder="Recent average">
-<input id="adjustment" type="number" value="0" placeholder="Adjustment (+/-)">
-<button onclick="project()">Calculate projection</button>
-<div id="playerResult" class="result"></div>
+<h2>Player Search</h2>
+<input id="player" placeholder="Enter player name (e.g. Maxey)">
+<button onclick="searchPlayer()">Search Players</button>
+<div id="playerResult"></div>
+</section>
+
+<section id="analysisSection" hidden>
+<h2>Player Performance Analysis</h2>
+<div id="playerInfo"></div>
+
+<h3>Last 5 Games</h3>
+<div id="last5" class="grid"></div>
+
+<h3>Last 10 Games</h3>
+<div id="last10" class="grid"></div>
+
+<h3>Available Game Averages</h3>
+<div id="season" class="grid"></div>
+
+<h3>Performance Consistency</h3>
+<p class="note">Lower standard deviation means more consistent results.</p>
+<div id="consistency" class="grid"></div>
+
+<h3>Recent Trends</h3>
+<div id="trends" class="grid"></div>
+
+<h3>Recent Game Log</h3>
+<div id="games"></div>
 </section>
 
 <section>
-<h2>Live team search</h2>
-<input id="teamSearch" placeholder="Search a team">
-<button onclick="searchTeam()">Search teams</button>
-<pre id="teamOutput"></pre>
+<h2>SportsIQ Injury Center</h2>
+<p class="note">View live NBA player availability and injury reports.</p>
+<a href="/injury-center.html" style="display:inline-block;background:#69b6ff;color:#071525;font-weight:700;padding:12px 16px;border-radius:8px;text-decoration:none;margin-top:6px">Open Live Injury Center</a>
 </section>
 
 <section>
-<h2>Live player search</h2>
-<input id="playerSearch" placeholder="Search a player">
-<button onclick="searchPlayer()">Search players</button>
-<pre id="playerOutput"></pre>
+<h2>API Status</h2>
+<button onclick="checkHealth()">Check SportsIQ Server</button>
+<pre id="healthResult">Not checked yet.</pre>
 </section>
+
 <section>
-<h2>NBA Player Stats Dashboard</h2>
-<input id="dashboardPlayerId" value="34162324" placeholder="Player ID">
-<button onclick="loadPlayerDashboard()">Load player dashboard</button>
-<div id="dashboardProfile"></div>
-<div id="dashboardStats" class="grid"></div><h3>Player Statistical Projections</h3>
-<div id="dashboardProjections" class="grid"></div>
-<p class="small">Statistics are from the available season data. They are not current-game projections.</p>
+  <h2>Quick Test Links</h2>
+  <p class="note">Tap any route below to test live responses directly:</p>
+  <ul>
+    <li><a href="/injury-center.html" style="color:#69b6ff">Open Injury Center Page</a></li>
+    <li><a href="/api/health" target="_blank" style="color:#69b6ff">Test /api/health</a></li>
+    <li><a href="/api/injuries/nba" target="_blank" style="color:#69b6ff">Test /api/injuries/nba (Statyx)</a></li>
+    <li><a href="/api/bigballs-player-search?name=Maxey" target="_blank" style="color:#69b6ff">Test Player Search (Maxey)</a></li>
+    <li><a href="/api/team-search?name=Lakers" target="_blank" style="color:#69b6ff">Test Team Search (Lakers)</a></li>
+  </ul>
 </section>
+
+</main>
+
 <script>
-function analyze(){
- const a=document.getElementById("teamA").value||"Team A";
- const b=document.getElementById("teamB").value||"Team B";
- const ra=Number(document.getElementById("ratingA").value);
- const rb=Number(document.getElementById("ratingB").value);
- const fa=Number(document.getElementById("formA").value);
- const fb=Number(document.getElementById("formB").value);
- if(![ra,rb,fa,fb].every(Number.isFinite)||fa<0||fa>10||fb<0||fb>10){
-  document.getElementById("matchResult").textContent="Check your ratings and form scores.";
-  return;
- }
- const scoreA=ra+(fa*2);
- const scoreB=rb+(fb*2);
- const pA=100/(1+Math.pow(10,(scoreB-scoreA)/20));
- const pB=100-pA;
- document.getElementById("matchResult").textContent=
-  a+": "+pA.toFixed(1)+"% estimated advantage";
- document.getElementById("matchDetails").textContent=
-  "Sport: "+document.getElementById("sport").value+
-  "\n"+a+" adjusted rating: "+scoreA+
-  "\n"+b+" adjusted rating: "+scoreB+
-  "\n"+b+": "+pB.toFixed(1)+"% estimated advantage"+
-  "\nRating difference: "+Math.abs(scoreA-scoreB).toFixed(1);
+const stats = {
+  pts:"Points",
+  reb:"Rebounds",
+  ast:"Assists",
+  stl:"Steals",
+  blk:"Blocks",
+  fg3m:"3-Pointers",
+  turnovers:"Turnovers"
+};
+
+async function getJSON(url){
+  const response = await fetch(url);
+  const data = await response.json();
+
+  if(!response.ok){
+    throw new Error(data.error?.message || data.error || "Request failed");
+  }
+
+  return data;
 }
-function project(){
- const name=document.getElementById("playerName").value||"Player";
- const avg=Number(document.getElementById("average").value);
- const adj=Number(document.getElementById("adjustment").value);
- if(!Number.isFinite(avg)||!Number.isFinite(adj)){
-  document.getElementById("playerResult").textContent="Enter valid numbers.";
-  return;
- }
- const result=Math.max(0,avg+adj);
- document.getElementById("playerResult").textContent=
-  name+" projected "+document.getElementById("stat").value+": "+result.toFixed(1);
-}
-async function search(url,target){
- const el=document.getElementById(target);
- el.textContent="Loading...";
- try{
-  const r=await fetch(url);
-  const data=await r.json();
-  el.textContent=JSON.stringify(data,null,2);
- }catch(e){el.textContent="Search error: "+e.message;}
-}
-function searchTeam(){
- const q=document.getElementById("teamSearch").value.trim();
- if(q)search("/api/team-search?name="+encodeURIComponent(q),"teamOutput");
-}
-function searchPlayer(){
- const q=document.getElementById("playerSearch").value.trim();
- if(q)search("/api/player-search?name="+encodeURIComponent(q),"playerOutput");
-}
-async function loadPlayerDashboard() {
-  const id = document.getElementById("dashboardPlayerId").value.trim();
-  const profile = document.getElementById("dashboardProfile");
-  const statsBox = document.getElementById("dashboardStats");
 
-  profile.innerHTML = "Loading player...";
-  statsBox.innerHTML = "";
+async function searchTeam(){
+  const q=document.getElementById("team").value.trim();
+  if(!q)return;
 
-  try {
-    const [playerResponse, statsResponse] = await Promise.all([
-      fetch(`/api/player/${encodeURIComponent(id)}`),
-      fetch(`/api/player/${encodeURIComponent(id)}/stats`)
-    ]);
+  const result=document.getElementById("teamResult");
+  result.textContent="Searching teams...";
 
-    if (!playerResponse.ok || !statsResponse.ok) {
-      throw new Error("Could not retrieve player data.");
-    }
+  try{
+    const data=await getJSON("/api/team-search?name="+encodeURIComponent(q));
+    const teams=data.teams || [];
 
-    const playerData = await playerResponse.json();
-    const statsData = await statsResponse.json();
-
-    const player = playerData.player?.[0] ||
-                   playerData.players?.[0] ||
-                   playerData;
-
-    const stats = statsData.playerstats || [];
-
-    profile.innerHTML = `
-      <h3>${player.strPlayer || "Player"}</h3>
-      <p>${player.strTeam || ""} · ${player.strPosition || ""}</p>
-      ${player.strThumb ? `<img src="${player.strThumb}" style="width:110px;border-radius:12px">` : ""}
-    `;
-
-    if (!stats.length) {
-      statsBox.innerHTML = "<p>No statistics found.</p>";
+    if(!teams.length){
+      result.textContent="No teams found.";
       return;
     }
 
-    statsBox.innerHTML = stats.map(stat => `
-      <div style="background:#263b59;padding:12px;border-radius:10px;margin:5px">
-        <strong>${stat.strStatistic}</strong>
-        <h3>${stat.strValue}</h3>
-        <small>${stat.strSeason || ""}</small>
-      </div>
-    `).join("");
-const getStat = (...names) => {
-  const item = stats.find(s =>
-    names.includes(String(s.strStatistic || "").trim().toLowerCase())
-  );
+    result.innerHTML="";
 
-  if (!item) return null;
+    teams.slice(0,8).forEach(team=>{
+      const card=document.createElement("div");
+      card.className="team-card";
 
-  const value = Number(
-    String(item.strValue || "").replace(/,/g, "")
-  );
+      const badge=team.strBadge
+        ? `<img src="${escapeHTML(team.strBadge)}" alt="">`
+        : "";
 
-  return Number.isFinite(value) ? value : null;
-};
+      card.innerHTML=`
+        <div class="team-header">
+          ${badge}
+          <div>
+            <strong>${escapeHTML(team.strTeam || "Unknown Team")}</strong>
+            <div class="note">${escapeHTML(team.strLeague || "")} • ${escapeHTML(team.strSport || "")}</div>
+            <div class="note">Stadium: ${escapeHTML(team.strStadium || "N/A")}</div>
+          </div>
+        </div>
+        <div class="team-actions">
+          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','players')">Roster</button>
+          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','recent')">Recent Games</button>
+          <button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','next')">Upcoming Games</button>
+        </div>
+        <div class="team-extra" id="team-extra-${escapeHTML(team.idTeam)}" hidden></div>
+      `;
 
-const games = getStat("games");
-
-const projectionItems = [
-  ["Minutes per game", getStat("minutes played")],
-  ["Field goals per game", getStat("field goals")],
-  ["3-pointers per game", getStat("3-point field goals")],
-  ["2-pointers per game", getStat("2-point field goals")],
-  ["Field goal attempts per game", getStat("field goal attempts")],
-  ["3-point percentage", getStat("3-point field goal percentage")],
-];
-
-const projectionBox = document.getElementById("dashboardProjections");
-
-projectionBox.innerHTML = projectionItems.map(([name, total]) => {
-  const average = total !== null && games > 0
-    ? (total / games).toFixed(1)
-    : null;
-
-  return `
-    <div style="background:#263b59;padding:12px;border-radius:10px;margin:5px">
-      <strong>${name}</strong>
-      <h3>${average ?? "Not available"}</h3>
-      <small>${average === null ? "Missing source data" : "Season average"}</small>
-    </div>
-  `;
-}).join("");
-  } catch (error) {
-    profile.innerHTML = "Unable to load player data: " + error.message;
+      result.appendChild(card);
+    });
+  }catch(error){
+    result.textContent="Team search failed: "+error.message;
   }
-}</script><section>
-  <h2>Recent Performance Analysis</h2>
-  <p>Illustrative sample data — not actual player statistics.</p>
-
-  <div class="grid">
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Last 5 Games</h3>
-      <p>Points: 27.4</p>
-      <p>Rebounds: 10.2</p>
-      <p>Assists: 4.8</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Last 10 Games</h3>
-      <p>Points: 25.8</p>
-      <p>Rebounds: 9.6</p>
-      <p>Assists: 5.1</p>
-    </div>
-  </div>
-</section><section>
-  <h2>Recent vs. Season Average</h2>
-  <p>Illustrative sample data — not actual player statistics.</p>
-
-  <div class="grid">
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Points</h3>
-      <p>Last 5: 27.4</p>
-      <p>Last 10: 25.8</p>
-      <p>Season: 24.5</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Rebounds</h3>
-      <p>Last 5: 10.2</p>
-      <p>Last 10: 9.6</p>
-      <p>Season: 11.0</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Assists</h3>
-      <p>Last 5: 4.8</p>
-      <p>Last 10: 5.1</p>
-      <p>Season: 4.2</p>
-    </div>
-  </div>
-</section><section>
-  <h2>Performance Consistency</h2>
-  <p>Illustrative sample data — not actual player statistics.</p>
-
-  <div class="grid">
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Points</h3>
-      <p>Average: 25.8</p>
-      <p>Lowest: 18</p>
-      <p>Highest: 34</p>
-      <p>Range: 16</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Rebounds</h3>
-      <p>Average: 9.6</p>
-      <p>Lowest: 6</p>
-      <p>Highest: 14</p>
-      <p>Range: 8</p>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Assists</h3>
-      <p>Average: 5.1</p>
-      <p>Lowest: 2</p>
-      <p>Highest: 9</p>
-      <p>Range: 7</p>
-    </div>
-  </div>
-</section><section>
-  <h2>Statistical Trends</h2>
-  <p>Illustrative sample data — not actual player statistics.</p>
-
-  <div class="grid">
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Scoring Trend</h3>
-      <p>Last 5: 27.4 PPG</p>
-      <p>Last 10: 25.8 PPG</p>
-      <p>Season: 24.5 PPG</p>
-      <strong>Above season average</strong>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Rebounding Trend</h3>
-      <p>Last 5: 10.2 RPG</p>
-      <p>Last 10: 9.6 RPG</p>
-      <p>Season: 11.0 RPG</p>
-      <strong>Below season average</strong>
-    </div>
-
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Assist Trend</h3>
-      <p>Last 5: 4.8 APG</p>
-      <p>Last 10: 5.1 APG</p>
-      <p>Season: 4.2 APG</p>
-      <strong>Above season average</strong>
-    </div>
-  </div>
-<section>
-  <h2>Injury & Availability Analysis</h2>
-  <p>Educational sample data — not a live injury report.</p>
-
-  <div class="grid">
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Player Selection</h3>
-
-      <label>Player</label>
-      <select id="injuryPlayer" onchange="updateInjury()">
-        <option value="player1">Sample Player</option>
-        <option value="player2">Sample Player 2</option>
-        <option value="player3">Sample Player 3</option>
-      </select>
-
-      <label>Team</label>
-      <select id="injuryTeam" onchange="updateInjury()">
-        <option value="team1">Philadelphia 76ers</option>
-        <option value="team2">Boston Celtics</option>
-        <option value="team3">Milwaukee Bucks</option>
-        <option value="team4">Orlando Magic</option>
-      </select>
-
-      <label>Injury Status</label>
-      <select id="injuryStatus" onchange="updateInjury()">
-        <option value="available">Available</option>
-        <option value="questionable">Questionable</option>
-        <option value="doubtful">Doubtful</option>
-        <option value="out">Out</option>
-      </select>
-
-      <label>Injury Type</label>
-      <select id="injuryType" onchange="updateInjury()">
-        <option>Ankle</option>
-        <option>Knee</option>
-        <option>Back</option>
-        <option>Hamstring</option>
-        <option>Other / Unknown</option>
-      </select>
-    </div>
-
-    <div id="injuryResults"
-      style="background:#263b59;padding:15px;border-radius:10px">
-    </div>
-  </div>
-
-  <p class="small">
-    All information is fictional sample data. It does not represent actual player medical information.
-  </p>
-</section>
-
-<script>
-function updateInjury() {
-  const player = document.getElementById("injuryPlayer");
-  const team = document.getElementById("injuryTeam");
-  const status = document.getElementById("injuryStatus");
-  const type = document.getElementById("injuryType");
-
-  const statusText = {
-    available: "Available",
-    questionable: "Questionable",
-    doubtful: "Doubtful",
-    out: "Out"
-  };
-
-  const impact = {
-    available: "Normal rotation in this example.",
-    questionable: "Rotation plans may need flexibility.",
-    doubtful: "Team may need to prepare alternative rotations.",
-    out: "Other players may need to cover the missing role."
-  };
-
-  const responsibilities = {
-    available: "Usual responsibilities in this example.",
-    questionable: "Responsibilities may change.",
-    doubtful: "Backup options may receive more responsibility.",
-    out: "Teammates may take on additional responsibilities."
-  };
-
-  document.getElementById("injuryResults").innerHTML = `
-    <h3>Availability Report</h3>
-    <p><strong>Player:</strong> ${player.options[player.selectedIndex].text}</p>
-    <p><strong>Team:</strong> ${team.options[team.selectedIndex].text}</p>
-    <p><strong>Status:</strong> ${statusText[status.value]}</p>
-    <p><strong>Injury type:</strong> ${type.value}</p>
-
-    <h3>Team Rotation Impact</h3>
-    <p>${impact[status.value]}</p>
-
-    <h3>Teammate Responsibilities</h3>
-    <p>${responsibilities[status.value]}</p>
-
-    <h3>Matchup Considerations</h3>
-    <p>Coaches may adjust defensive assignments and lineup combinations based on player availability.</p>
-
-    <p><strong>Expected availability:</strong>
-    ${status.value === "available" ? "Available in this example" : "Unconfirmed"}</p>
-  `;
 }
 
-updateInjury();
-</script>
-  <h2>Player vs. Opponent Matchup Analysis</h2>
-  <p>Interactive educational sample — fictional statistics.</p>
+async function loadTeamExtra(teamId,type){
+  const box=document.getElementById("team-extra-"+teamId);
+  box.hidden=false;
+  box.textContent="Loading...";
 
-  <div class="grid">
-    <div style="background:#263b59;padding:15px;border-radius:10px">
-      <h3>Matchup Selection</h3>
+  try{
+    const data=await getJSON(`/api/team/${encodeURIComponent(teamId)}/${type}`);
 
-      <label>Player</label>
-      <select id="matchupPlayer" onchange="updateMatchup()">
-        <option value="player1">Sample Player</option>
-        <option value="player2">Sample Player 2</option>
-      </select>
-
-      <label>Opponent</label>
-      <select id="matchupOpponent" onchange="updateMatchup()">
-        <option value="celtics">Boston Celtics</option>
-        <option value="knicks">New York Knicks</option>
-        <option value="bucks">Milwaukee Bucks</option>
-        <option value="magic">Orlando Magic</option>
-      </select>
-    </div>
-
-    <div id="matchupResults" style="background:#263b59;padding:15px;border-radius:10px">
-    </div>
-  </div>
-
-  <p class="small">All displayed statistics are fictional examples.</p>
-</section>
-
-<script>
-function updateMatchup() {
-  const player = document.getElementById("matchupPlayer").value;
-  const opponent = document.getElementById("matchupOpponent").value;
-
-  const players = {
-    player1: {
-      name: "Sample Player",
-      points: 26.4,
-      rebounds: 10.1,
-      assists: 5.2,
-      home: 28.1,
-      away: 24.7
-    },
-    player2: {
-      name: "Sample Player 2",
-      points: 21.3,
-      rebounds: 7.8,
-      assists: 6.1,
-      home: 22.8,
-      away: 19.8
+    if(type==="players"){
+      const roster=data.player || [];
+      if(!roster.length){
+        box.textContent="No roster data available.";
+        return;
+      }
+      box.innerHTML=roster.map(p=>
+        `<div><strong>${escapeHTML(p.strPlayer)}</strong> — ${escapeHTML(p.strPosition || "Player")}</div>`
+      ).join("");
+      return;
     }
-  };
 
-  const opponents = {
-    celtics: { name: "Boston Celtics", defense: 8, rebounding: 7 },
-    knicks: { name: "New York Knicks", defense: 7, rebounding: 9 },
-    bucks: { name: "Milwaukee Bucks", defense: 6, rebounding: 8 },
-    magic: { name: "Orlando Magic", defense: 9, rebounding: 8 }
-  };
-
-  const p = players[player];
-  const o = opponents[opponent];
-
-  document.getElementById("matchupResults").innerHTML = `
-    <h3>${p.name} vs. ${o.name}</h3>
-
-    <h4>Historical Performance</h4>
-    <p>Points: ${p.points}</p>
-    <p>Rebounds: ${p.rebounds}</p>
-    <p>Assists: ${p.assists}</p>
-
-    <h4>Home vs. Away</h4>
-    <p>Home points: ${p.home}</p>
-    <p>Away points: ${p.away}</p>
-    <p>Difference: ${(p.home - p.away).toFixed(1)}</p>
-
-    <h4>Opponent Profile</h4>
-    <p>Defensive rating: ${o.defense}/10</p>
-    <p>Rebounding rating: ${o.rebounding}/10</p>
-  `;
+    const events=data.results || data.events || [];
+    if(!events.length){
+      box.textContent="No games found.";
+      return;
+    }
+    box.innerHTML=events.slice(0,5).map(e=>
+      `<div>${escapeHTML(e.dateEvent || "")}: <strong>${escapeHTML(e.strEvent || "")}</strong> ${e.intHomeScore!=null ? `(${e.intHomeScore}-${e.intAwayScore})` : ""}</div>`
+    ).join("");
+  }catch(error){
+    box.textContent="Error: "+error.message;
+  }
 }
 
-updateMatchup();
-</script><section>
-  <h2>SportsIQ Injury Center</h2>
-  <p>Player availability and injury reports</p>
-  <p id="injuryLoading">Preparing injury dashboard...</p>
-  <div id="injuryDashboard"></div>
-</section>
+async function searchPlayer(){
+  const q=document.getElementById("player").value.trim();
+  const result=document.getElementById("playerResult");
+
+  if(!q)return;
+
+  result.textContent="Searching BigBallsData...";
+
+  try{
+    const response=await getJSON(
+      "/api/bigballs-player-search?name="+encodeURIComponent(q)
+    );
+
+    const players=response.data || [];
+
+    if(!players.length){
+      result.textContent="No players found.";
+      return;
+    }
+
+    result.innerHTML="";
+
+    players.forEach(player=>{
+      const button=document.createElement("button");
+      button.textContent=player.name+" — "+(player.team_name || "Unknown team");
+      button.style.display="block";
+      button.style.width="100%";
+      button.onclick=()=>loadAnalysis(player);
+      result.appendChild(button);
+    });
+
+  }catch(error){
+    result.textContent="Player search failed: "+error.message;
+  }
+}
+
+async function loadAnalysis(player){
+  const section=document.getElementById("analysisSection");
+  section.hidden=false;
+
+  document.getElementById("playerInfo").textContent=
+    "Loading analysis for "+player.name+"...";
+
+  ["last5","last10","season","consistency","trends","games"]
+    .forEach(id=>{
+      document.getElementById(id).innerHTML="";
+    });
+
+  try{
+    const data=await getJSON(
+      "/api/player/"+encodeURIComponent(player.id)+"/analysis"
+    );
+
+    document.getElementById("playerInfo").innerHTML=
+      "<h3>"+escapeHTML(player.name)+"</h3>"+
+      "<p>"+escapeHTML(player.team_name || "")+
+      " | "+escapeHTML(player.league_name || "")+"</p>"+
+      "<p>Games analyzed: "+(data.gamesAnalyzed ?? "-")+"</p>";
+
+    renderStats("last5",data.last5 || {});
+    renderStats("last10",data.last10 || {});
+    renderStats("season",data.availableGameAverage || {});
+    renderStats("consistency",data.consistency || {});
+
+    renderStats("trends",{
+      pts:data.recentTrend?.points,
+      reb:data.recentTrend?.rebounds,
+      ast:data.recentTrend?.assists
+    });
+
+    const logs=await getJSON(
+      "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
+    );
+
+    renderGames(logs.data || []);
+
+  }catch(error){
+    document.getElementById("playerInfo").textContent=
+      "Analysis error: "+error.message;
+    document.getElementById("games").textContent="";
+  }
+}
+
+function renderStats(targetId,data){
+  const container=document.getElementById(targetId);
+  container.innerHTML="";
+
+  Object.keys(data).forEach(key=>{
+    const card=document.createElement("div");
+    card.className="stat";
+
+    const heading=document.createElement("h3");
+    heading.textContent=stats[key] || key;
+
+    const value=document.createElement("strong");
+    const num=Number(data[key]);
+    value.textContent=Number.isFinite(num) ? num.toFixed(2) : "-";
+
+    card.append(heading,value);
+    container.appendChild(card);
+  });
+}
+
+function renderGames(games){
+  const container=document.getElementById("games");
+
+  if(!games.length){
+    container.textContent="No games found.";
+    return;
+  }
+
+  const wrapper=document.createElement("div");
+  wrapper.className="table-wrap";
+
+  const table=document.createElement("table");
+  table.innerHTML=
+    "<thead><tr><th>Date</th><th>Opponent</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead>";
+
+  const body=document.createElement("tbody");
+
+  games.forEach(game=>{
+    const row=document.createElement("tr");
+
+    [game.date,game.opponent,game.pts,game.reb,game.ast]
+      .forEach(value=>{
+        const cell=document.createElement("td");
+        cell.textContent=value ?? "-";
+        row.appendChild(cell);
+      });
+
+    body.appendChild(row);
+  });
+
+  table.appendChild(body);
+  wrapper.appendChild(table);
+  container.innerHTML="";
+  container.appendChild(wrapper);
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function checkHealth(){
+  const result=document.getElementById("healthResult");
+  result.textContent="Checking...";
+
+  getJSON("/api/health")
+    .then(data=>result.textContent=JSON.stringify(data,null,2))
+    .catch(error=>result.textContent=error.message);
+}
+</script>
 </body>
 </html>
