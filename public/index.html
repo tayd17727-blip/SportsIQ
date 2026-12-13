@@ -524,8 +524,7 @@ const statAliases = {
   turnovers: ["turnovers", "turnovers_per_game"],
   fg3m: ["fg3m", "tpm", "fg3", "three_pm", "fg3_m"],
   fg3a: ["fg3a", "tpa", "three_pa", "fg3_a", "three_point_attempts"],
-  min: ["min", "minutes", "mp", "mins", "minutes_played", "minutes_per_game"]
-};
+  min: ["min_played", "min", "minutes", "mp", "mins", "minutes_played", "minutes_per_game"]
 
 function parseStatNumber(rawVal){
   if(rawVal === undefined || rawVal === null || rawVal === "") return NaN;
