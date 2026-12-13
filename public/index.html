@@ -143,35 +143,6 @@ border-radius:10px
 .stat h3{font-size:13px;color:#b8c8dc;margin:0}
 .stat strong{display:block;font-size:25px;margin-top:4px}
 .stat small{display:block;color:#b8c8dc;font-size:12px;margin-top:4px}
-.arrow-up{color:#34d399;font-weight:700}
-.arrow-down{color:#f87171;font-weight:700}
-.arrow-flat{color:#b8c8dc;font-weight:700}
-.trend-controls{
-background:#1b2940;
-padding:12px;
-border-radius:10px;
-margin-top:10px
-}
-.check-row{
-display:flex;
-flex-wrap:wrap;
-gap:10px 14px;
-margin-top:8px
-}
-.check-item{
-display:inline-flex;
-align-items:center;
-gap:6px;
-font-size:.9rem;
-color:#e5eef9;
-cursor:pointer
-}
-.check-item input[type="checkbox"]{
-width:auto;
-margin:0;
-accent-color:#69b6ff;
-cursor:pointer
-}
 .glossary-list{
 display:grid;
 grid-template-columns:1fr;
@@ -295,33 +266,9 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 </div>
 </details>
 
-<details class="sub-panel" open>
-<summary>Recent Trends vs. Average</summary>
+<details class="sub-panel">
+<summary>Recent Trends</summary>
 <div class="sub-body">
-<p id="trendsNote" class="note">Compare recent game averages against Available Game Average. Green ▲ = above average, Red ▼ = below average.</p>
-
-<details class="sub-panel" open>
-<summary>Trend Comparison Options (Checkable)</summary>
-<div class="sub-body">
-<div class="trend-controls">
-<strong style="font-size:.92rem;color:#69b6ff">Compare Against Available Average:</strong>
-<div class="check-row">
-<label class="check-item">
-<input type="checkbox" id="chkLast5" checked onchange="updateTrendComparison()">
-Last 5 Games vs. Avg
-</label>
-<label class="check-item">
-<input type="checkbox" id="chkLast10" checked onchange="updateTrendComparison()">
-Last 10 Games vs. Avg
-</label>
-</div>
-
-<strong style="display:block;margin-top:10px;font-size:.92rem;color:#69b6ff">Stats to Show:</strong>
-<div id="trendStatChecks" class="check-row"></div>
-</div>
-</div>
-</details>
-
 <div id="trends" class="grid"></div>
 </div>
 </details>
@@ -417,9 +364,7 @@ Last 10 Games vs. Avg
 <option value="pts" selected>Points</option>
 <option value="reb">Rebounds</option>
 <option value="ast">Assists</option>
-<option value="fg3m">3-Pointers (3PM)</option>
-<option value="fg3a">3-Point Attempts (3PA)</option>
-<option value="min">Minutes (MIN)</option>
+<option value="fg3m">3-Pointers</option>
 </select>
 
 <label for="predBase">Baseline Average</label>
@@ -455,12 +400,7 @@ Last 10 Games vs. Avg
 
 <div class="glossary-item">
 <strong>Avg (Average)</strong>
-<p class="note">The mean stat per game across the player's available analyzed games (Points, Rebounds, Assists, 3PM, 3PA, Minutes, etc.).</p>
-</div>
-
-<div class="glossary-item">
-<strong>3PM / 3PA / MIN</strong>
-<p class="note">3-Pointers Made (3PM), 3-Point Attempts (3PA) for perimeter shot volume, and Minutes (MIN) played per game.</p>
+<p class="note">The mean stat per game across the player's available analyzed games (Points, Rebounds, Assists, etc.).</p>
 </div>
 
 <div class="glossary-item">
@@ -474,8 +414,13 @@ Last 10 Games vs. Avg
 </div>
 
 <div class="glossary-item">
-<strong>Recent Trend vs. Average</strong>
-<p class="note">Compares Last 5 or Last 10 game averages against Available Game Average. Green ▲ shows a higher recent average; Red ▼ shows a lower recent average.</p>
+<strong>Recent Trend</strong>
+<p class="note">Compares recent scoring/rebounding/assist momentum against the broader sample. Positive values show upward momentum; negative values show a dip.</p>
+</div>
+
+<div class="glossary-item">
+<strong>Baseline & Adjustment</strong>
+<p class="note">In Future Predictions, Baseline is your starting per-game average and Adjustment (+/-) lets you factor in opponent defense, game pace, or rest.</p>
 </div>
 </div>
 </div>
@@ -510,136 +455,23 @@ ast:"Assists",
 stl:"Steals",
 blk:"Blocks",
 fg3m:"3-Pointers",
-fg3a:"3-Point Attempts",
-min:"Minutes",
 turnovers:"Turnovers"
 };
 
-const statAliases = {
-fg3m: ["fg3m", "tpm", "fg3", "three_pm"],
-fg3a: ["fg3a", "tpa", "three_pa"],
-min: ["min", "minutes", "mp"]
-};
-
-function pickStatValue(obj, key){
-if(!obj || typeof obj !== "object") return undefined;
-if(obj[key] !== undefined && obj[key] !== null) return obj[key];
-const aliases = statAliases[key] || [];
-for(const alias of aliases){
-if(obj[alias] !== undefined && obj[alias] !== null){
-return obj[alias];
-}
-}
-return undefined;
-}
-
-function normalizeStatMap(raw){
-const out = {};
-if(!raw || typeof raw !== "object") return out;
-Object.keys(raw).forEach(k => {
-out[k] = raw[k];
-});
-Object.keys(statAliases).forEach(canonKey => {
-const found = pickStatValue(raw, canonKey);
-if(found !== undefined){
-out[canonKey] = found;
-}
-});
-return out;
-}
-
 let latestAnalysisData = null;
-let currentTrendState = {
-last5: null,
-last10: null,
-avg: null,
-gamesAnalyzed: null
-};
 
-const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, stl:1.4, blk:0.8, fg3m:3.2, fg3a:8.4, min:36.2, turnovers:2.4 };
-const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, stl:1.3, blk:0.7, fg3m:2.9, fg3a:7.8, min:35.4, turnovers:2.6 };
-const sampleSeason = { pts:24.5, reb:11.0, ast:4.2, stl:1.2, blk:0.9, fg3m:2.7, fg3a:7.5, min:34.8, turnovers:2.8 };
-const sampleConsistency = { pts:6.2, reb:3.4, ast:2.5, stl:1.1, blk:0.9, fg3m:1.8, fg3a:3.1, min:3.5, turnovers:1.5 };
+const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, stl:1.4, blk:0.8, fg3m:3.2, turnovers:2.4 };
+const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, stl:1.3, blk:0.7, fg3m:2.9, turnovers:2.6 };
+const sampleSeason = { pts:24.5, reb:11.0, ast:4.2, stl:1.2, blk:0.9, fg3m:2.7, turnovers:2.8 };
+const sampleConsistency = { pts:6.2, reb:3.4, ast:2.5, stl:1.1, blk:0.9, fg3m:1.8, turnovers:1.5 };
+const sampleTrends = { pts:1.6, reb:-0.6, ast:-0.3 };
 const sampleGames = [
-{ date:"Sample G1", opponent:"BOS", pts:34, reb:14, ast:8, fg3m:4, fg3a:9, min:38 },
-{ date:"Sample G2", opponent:"NYK", pts:26, reb:10, ast:6, fg3m:3, fg3a:8, min:35 },
-{ date:"Sample G3", opponent:"MIL", pts:28, reb:9, ast:4, fg3m:2, fg3a:7, min:36 },
-{ date:"Sample G4", opponent:"ORL", pts:18, reb:6, ast:4, fg3m:2, fg3a:6, min:32 },
-{ date:"Sample G5", opponent:"MIA", pts:31, reb:12, ast:2, fg3m:4, fg3a:10, min:37 }
+{ date:"Sample G1", opponent:"BOS", pts:34, reb:14, ast:8 },
+{ date:"Sample G2", opponent:"NYK", pts:26, reb:10, ast:6 },
+{ date:"Sample G3", opponent:"MIL", pts:28, reb:9, ast:4 },
+{ date:"Sample G4", opponent:"ORL", pts:18, reb:6, ast:4 },
+{ date:"Sample G5", opponent:"MIA", pts:31, reb:12, ast:2 }
 ];
-
-function initTrendStatCheckboxes(){
-const wrap = document.getElementById("trendStatChecks");
-const defaultChecked = new Set(["pts", "reb", "ast", "fg3m", "fg3a", "min"]);
-wrap.innerHTML = Object.entries(stats).map(([key, label]) => &lt;label class="check-item"&gt; &lt;input type="checkbox" class="trend-stat-chk" value="${key}" ${defaultChecked.has(key) ? "checked" : ""} onchange="updateTrendComparison()"&gt; ${escapeHTML(label)}
-</label>
-`).join("");
-}
-
-function formatArrow(diff){
-if(!Number.isFinite(diff) || Math.abs(diff) < 0.01){
-return <span class="arrow-flat"&gt;• 0.0&lt;/span>;
-}
-if(diff > 0){
-return <span class="arrow-up"&gt;▲ +${diff.toFixed(1)}</span>; } return<span class="arrow-down">▼ ${diff.toFixed(1)}&lt;/span>;
-}
-
-function updateTrendComparison(){
-const container = document.getElementById("trends");
-const showLast5 = document.getElementById("chkLast5")?.checked;
-const showLast10 = document.getElementById("chkLast10")?.checked;
-const selectedKeys = Array.from(document.querySelectorAll(".trend-stat-chk:checked")).map(el => el.value);
-
-container.innerHTML = "";
-
-if(!showLast5 && !showLast10){
-container.innerHTML = <p class="note"&gt;Check Last 5 Games and/or Last 10 Games above to compare against Available Average.&lt;/p>;
-return;
-}
-
-if(!selectedKeys.length){
-container.innerHTML = <p class="note"&gt;Check at least one stat category above to view trend deltas.&lt;/p>;
-return;
-}
-
-const windows = [];
-if(showLast5) windows.push({ label: "Last 5", data: currentTrendState.last5 || {} });
-if(showLast10) windows.push({ label: "Last 10", data: currentTrendState.last10 || {} });
-
-const avgMap = currentTrendState.avg || {};
-
-selectedKeys.forEach(key => {
-const avgVal = Number(pickStatValue(avgMap, key));
-const hasAvg = Number.isFinite(avgVal);
-
-windows.forEach(win => {
-const recentVal = Number(pickStatValue(win.data, key));
-const hasRecent = Number.isFinite(recentVal);
-
-const card = document.createElement("div");
-card.className = "stat";
-
-const heading = document.createElement("h3");
-heading.textContent = ``${stats[key] || key} (${win.label} vs Avg);
-
-const value = document.createElement("strong");
-if(hasRecent && hasAvg){
-const diff = recentVal - avgVal;
-value.innerHTML = formatArrow(diff);
-}else if(hasRecent){
-value.textContent = recentVal.toFixed(1);
-}else{
-value.textContent = "-";
-}
-
-const sub = document.createElement("small");
-sub.textContent = Recent${hasRecent ? recentVal.toFixed(1) : "-"} vs Avg ${hasAvg ? avgVal.toFixed(1) : "-"};
-
-card.append(heading, value, sub);
-container.appendChild(card);
-});
-});
-}
 
 async function getJSON(url){
 const response = await fetch(url);
@@ -678,14 +510,14 @@ const badge=team.strBadge
 ? <img src="${escapeHTML(team.strBadge)}" alt="">`
 : "";
 
-card.innerHTML=&lt;div class="team-header"&gt; ${badge}
+card.innerHTML=&lt;div class="team-header"&gt;${badge}
 <div>
-<strong>${escapeHTML(team.strTeam || "Unknown Team")}&lt;/strong&gt; &lt;div class="note"&gt;${escapeHTML(team.strLeague || "")} • ${escapeHTML(team.strSport || "")}&lt;/div&gt; &lt;div class="note"&gt;Stadium: ${escapeHTML(team.strStadium || "N/A")}</div>
+<strong> {escapeHTML(team.strLeague || "")} •  {escapeHTML(team.strStadium || "N/A")}</div>
 </div>
 </div>
 <div class="team-actions">
-<button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','players')"&gt;Roster&lt;/button&gt; &lt;button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','recent')">Recent Games</button>
-<button type="button" onclick="loadTeamExtra('${escapeHTML(team.idTeam)}','next')"&gt;Upcoming Games&lt;/button&gt; &lt;/div&gt; &lt;div class="team-extra" id="team-extra-${escapeHTML(team.idTeam)}" hidden></div>
+<button type="button" onclick="loadTeamExtra(' {escapeHTML(team.idTeam)}','recent')">Recent Games</button>
+<button type="button" onclick="loadTeamExtra(' {escapeHTML(team.idTeam)}" hidden></div>
 `;
 
 result.appendChild(card);
@@ -721,7 +553,7 @@ box.textContent="No games found.";
 return;
 }
 box.innerHTML=events.slice(0,5).map(e=>
-<div&gt;${escapeHTML(e.dateEvent || "")}: <strong> {e.intHomeScore!=null ? (${e.intHomeScore}-${e.intAwayScore}) : ""}</div>`
+<div&gt;${escapeHTML(e.dateEvent || "")}: <strong>${escapeHTML(e.strEvent || "")}&lt;/strong&gt; ${e.intHomeScore!=null ? (${e.intHomeScore}-${e.intAwayScore}) : ""}</div>`
 ).join("");
 }catch(error){
 box.textContent="Error: "+error.message;
@@ -781,46 +613,33 @@ const data=await getJSON(
 "/api/player/"+encodeURIComponent(player.id)+"/analysis"
 );
 
-const logs=await getJSON(
-"/api/player/"+encodeURIComponent(player.id)+"/gamelog"
-);
-const gamesList = data.games || logs.data || [];
-const avgMap = normalizeStatMap(data.availableGameAverage || {});
-const last5Map = normalizeStatMap(data.last5 || {});
-const last10Map = normalizeStatMap(data.last10 || {});
-const consistencyMap = normalizeStatMap(data.consistency || {});
-
-latestAnalysisData = Object.assign({}, data, {
-playerName: player.name,
-availableGameAverage: avgMap,
-last5: last5Map,
-last10: last10Map
-});
+latestAnalysisData = Object.assign({}, data, { playerName: player.name });
 updatePlayerVsPlayer();
 updatePrediction();
 
-const analyzedCount = data.gamesAnalyzed ?? "-";
 document.getElementById("playerInfo").innerHTML=
 "<h3>"+escapeHTML(player.name)+"</h3>"+
 "<p>"+escapeHTML(player.team_name || "")+
 " | "+escapeHTML(player.league_name || "")+"</p>"+
-"<p>Games analyzed: "+analyzedCount+"</p>";
+"<p>Games analyzed: "+(data.gamesAnalyzed ?? "-")+"</p>";
 
-document.getElementById("trendsNote").textContent=
-Comparing recent windows against Available Game Average across ${analyzedCount} analyzed games. Green ▲ = above average, Red ▼ = below average.`;
+const logs=await getJSON(
+"/api/player/"+encodeURIComponent(player.id)+"/gamelog"
+);
+const gamesList = data.games || logs.data || [];
+const avgMap = data.availableGameAverage || {};
 
-currentTrendState = {
-last5: last5Map,
-last10: last10Map,
-avg: avgMap,
-gamesAnalyzed: analyzedCount
-};
-
-renderStats("last5",last5Map);
-renderStats("last10",last10Map);
+renderStats("last5",data.last5 || {});
+renderStats("last10",data.last10 || {});
 renderStats("season",avgMap);
-renderConsistency("consistency",consistencyMap,gamesList,avgMap);
-updateTrendComparison();
+renderConsistency("consistency",data.consistency || {},gamesList,avgMap);
+
+renderStats("trends",{
+pts:data.recentTrend?.points,
+reb:data.recentTrend?.rebounds,
+ast:data.recentTrend?.assists
+});
+
 renderGames(gamesList);
 
 }catch(error){
@@ -834,8 +653,7 @@ function renderStats(targetId,data){
 const container=document.getElementById(targetId);
 container.innerHTML="";
 
-const keys = Object.keys(data).filter(k => stats[k]);
-keys.forEach(key=>{
+Object.keys(data).forEach(key=>{
 const card=document.createElement("div");
 card.className="stat";
 
@@ -843,7 +661,7 @@ const heading=document.createElement("h3");
 heading.textContent=stats[key] || key;
 
 const value=document.createElement("strong");
-const num=Number(pickStatValue(data, key));
+const num=Number(data[key]);
 value.textContent=Number.isFinite(num) ? num.toFixed(2) : "-";
 
 card.append(heading,value);
@@ -855,8 +673,7 @@ function renderConsistency(targetId,data,games,avgMap){
 const container=document.getElementById(targetId);
 container.innerHTML="";
 
-const keys = Object.keys(data).filter(k => stats[k]);
-keys.forEach(key=>{
+Object.keys(data).forEach(key=>{
 const card=document.createElement("div");
 card.className="stat";
 
@@ -866,15 +683,15 @@ heading.textContent=stats[key] || key;
 const value=document.createElement("strong");
 const sub=document.createElement("small");
 
-const sd=Number(pickStatValue(data, key));
+const sd=Number(data[key]);
 const sdText=Number.isFinite(sd) ? sd.toFixed(2) : "-";
 value.textContent=sdText;
 
-const avgNum=Number(pickStatValue(avgMap, key));
+const avgNum=Number(avgMap?.[key]);
 const avgText=Number.isFinite(avgNum) ? avgNum.toFixed(1) : "-";
 
 const vals=(games || [])
-.map(g=>Number(pickStatValue(g, key)))
+.map(g=>Number(g[key]))
 .filter(n=>Number.isFinite(n));
 
 if(vals.length){
@@ -905,23 +722,15 @@ wrapper.className="table-wrap";
 
 const table=document.createElement("table");
 table.innerHTML=
-"<thead><tr><th>Date</th><th>Opponent</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th><th>3PA</th></tr></thead>";
+"<thead><tr><th>Date</th><th>Opponent</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead>";
 
 const body=document.createElement("tbody");
 
 games.forEach(game=>{
 const row=document.createElement("tr");
 
-[
-game.date,
-game.opponent,
-pickStatValue(game, "min"),
-game.pts,
-game.reb,
-game.ast,
-pickStatValue(game, "fg3m"),
-pickStatValue(game, "fg3a")
- ].forEach(value=>{
+[game.date,game.opponent,game.pts,game.reb,game.ast]
+.forEach(value=>{
 const cell=document.createElement("td");
 cell.textContent=value ?? "-";
 row.appendChild(cell);
@@ -1010,27 +819,21 @@ name:"Tyrese Maxey (Sample)",
 pts:25.8,
 reb:3.7,
 ast:6.2,
-fg3m:3.1,
-fg3a:8.0,
-min:37.2
+fg3m:3.1
 },
 player2:{
 name:"Joel Embiid (Sample)",
 pts:31.4,
 reb:10.8,
 ast:5.4,
-fg3m:1.3,
-fg3a:3.6,
-min:33.8
+fg3m:1.3
 },
 player3:{
 name:"Jalen Brunson (Sample)",
 pts:27.2,
 reb:3.9,
 ast:6.8,
-fg3m:2.7,
-fg3a:6.9,
-min:35.5
+fg3m:2.7
 }
 };
 
@@ -1038,12 +841,10 @@ if(latestAnalysisData && latestAnalysisData.availableGameAverage){
 const avg = latestAnalysisData.availableGameAverage;
 pool.loaded = {
 name: (latestAnalysisData.playerName || "Loaded Player") + " (Live Avg)",
-pts: Number(pickStatValue(avg, "pts")) || 0,
-reb: Number(pickStatValue(avg, "reb")) || 0,
-ast: Number(pickStatValue(avg, "ast")) || 0,
-fg3m: Number(pickStatValue(avg, "fg3m")) || 0,
-fg3a: Number(pickStatValue(avg, "fg3a")) || 0,
-min: Number(pickStatValue(avg, "min")) || 0
+pts: Number(avg.pts) || 0,
+reb: Number(avg.reb) || 0,
+ast: Number(avg.ast) || 0,
+fg3m: Number(avg.fg3m) || 0
 };
 }
 
@@ -1062,9 +863,7 @@ const rows = [
 ["Points", a.pts, b.pts],
 ["Rebounds", a.reb, b.reb],
 ["Assists", a.ast, b.ast],
-["3-Pointers", a.fg3m, b.fg3m],
-["3-Point Attempts", a.fg3a, b.fg3a],
-["Minutes", a.min, b.min]
+["3-Pointers", a.fg3m, b.fg3m]
 ].map(([label, valA, valB]) => {
 const diff = (Number(valA) - Number(valB)).toFixed(1);
 const sign = diff > 0 ? "+" : "";
@@ -1082,7 +881,7 @@ const baseInput = document.getElementById("predBase");
 const adj = Number(document.getElementById("predAdj").value) || 0;
 
 if(source === "loaded" && latestAnalysisData?.availableGameAverage){
-const liveVal = Number(pickStatValue(latestAnalysisData.availableGameAverage, statKey));
+const liveVal = Number(latestAnalysisData.availableGameAverage[statKey]);
 if(Number.isFinite(liveVal)){
 baseInput.value = liveVal.toFixed(1);
 }
@@ -1104,19 +903,11 @@ document.getElementById("predResults").innerHTML = &lt;h3&gt;Projected ${escapeH
 <p><strong>Estimated Range:</strong> ${lowRange} – ${highRange}&lt;/p&gt; &lt;p class="note"&gt;Estimate based on selected baseline and adjustment—not an official forecast.&lt;/p&gt;;
 }
 
-currentTrendState = {
-last5: normalizeStatMap(sampleLast5),
-last10: normalizeStatMap(sampleLast10),
-avg: normalizeStatMap(sampleSeason),
-gamesAnalyzed: sampleGames.length
-};
-
-initTrendStatCheckboxes();
 renderStats("last5", sampleLast5);
 renderStats("last10", sampleLast10);
 renderStats("season", sampleSeason);
 renderConsistency("consistency", sampleConsistency, sampleGames, sampleSeason);
-updateTrendComparison();
+renderStats("trends", sampleTrends);
 renderGames(sampleGames);
 updateMatchup();
 updatePlayerVsPlayer();
