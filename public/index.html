@@ -298,7 +298,7 @@ background:#2b4163
 
 <h1>🏆 SportsIQ</h1>
 <p class="note" id="sportSubtitle">
-Active Sport: NBA • Free public sports stats, player performance and team matchup analysis.
+Active Sport: NBA • Sports statistics, player performance and team matchup analysis.
 </p>
 
 <nav class="sport-tabs" role="tablist" aria-label="Sports selector">
@@ -310,14 +310,14 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 
 <section>
 <h2>Team Search</h2>
-<input id="team" placeholder="Enter an NBA team (e.g. Warriors, Lakers, 76ers)" onkeydown="if(event.key==='Enter')searchTeam()">
+<input id="team" placeholder="Enter a team name (e.g. 76ers, Lakers)" onkeydown="if(event.key==='Enter')searchTeam()">
 <button type="button" onclick="searchTeam()">Search Teams</button>
 <div id="teamResult" class="note">Team results appear here.</div>
 </section>
 
 <section>
 <h2>Player Search</h2>
-<input id="player" placeholder="Enter an NBA player (e.g. Curry, Doncic, Maxey)" onkeydown="if(event.key==='Enter')searchPlayer()">
+<input id="player" placeholder="Enter player name (e.g. Maxey, Curry)" onkeydown="if(event.key==='Enter')searchPlayer()">
 <button type="button" onclick="searchPlayer()">Search Players</button>
 <div id="quickPlayerPicks" class="quick-picks" aria-label="Quick player suggestions for active sport"></div>
 <div id="playerResult"></div>
@@ -326,7 +326,7 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 <details id="analysisSection" class="panel" open>
 <summary>Player Performance Analysis</summary>
 <div class="panel-body">
-<div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load stats and game logs.</p></div>
+<div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p></div>
 
 <details class="sub-panel" open>
 <summary>Last 5 Games</summary>
@@ -443,7 +443,7 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 <h3>Points Line & Sample</h3>
 
 <label for="ouLine">Points Threshold (Line)</label>
-<input id="ouLine" type="number" step="0.5" min="0" value="26.5" oninput="updateOverUnder()">
+<input id="ouLine" type="number" step="0.5" min="0" value="24.5" oninput="updateOverUnder()">
 
 <label for="ouSample">Game Sample</label>
 <select id="ouSample" onchange="updateOverUnder()">
@@ -483,7 +483,7 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 <select id="predStat" onchange="updatePrediction()"></select>
 
 <label for="predBase">Baseline Average</label>
-<input id="predBase" type="number" step="0.1" value="27.4" oninput="updatePrediction()">
+<input id="predBase" type="number" step="0.1" value="25.8" oninput="updatePrediction()">
 
 <label for="predAdj">Manual Adjustment (+/-)</label>
 <input id="predAdj" type="number" step="0.5" value="0" oninput="updatePrediction()">
@@ -491,6 +491,14 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 
 <div id="predResults" class="matchup-box"></div>
 </div>
+</div>
+</details>
+
+<details class="panel">
+<summary>SportsIQ Injury Center</summary>
+<div class="panel-body">
+<p class="note">View live player availability and injury reports.</p>
+<a href="/injury-center.html" style="display:inline-block;background:#69b6ff;color:#071525;font-weight:700;padding:12px 16px;border-radius:8px;text-decoration:none;margin-top:6px">Open Live Injury Center</a>
 </div>
 </details>
 
@@ -534,11 +542,12 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 </details>
 
 <details class="panel">
-<summary>Debug & Cache Tools</summary>
+<summary>API Status & Quick Test Links</summary>
 <div class="panel-body">
+<h3>API Status</h3>
+<button type="button" onclick="checkHealth()">Check SportsIQ Server</button>
 <button type="button" onclick="dumpInjuryDebug()">Dump Injury & Split Debug</button>
-<button type="button" onclick="freeStatsCache.clear(); renderFullInjuryDebug();">Clear Free API Cache</button>
-<pre id="healthResult">Ready.</pre>
+<pre id="healthResult">Not checked yet.</pre>
 
 <details class="sub-panel" open>
 <summary>Injury & Split Full Debug Tool</summary>
@@ -551,6 +560,16 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 <div id="fullInjuryDebug" class="note" style="margin-top:10px">Click Refresh Debug or load a player to inspect live injury and split state.</div>
 </div>
 </details>
+
+<h3>Quick Test Links</h3>
+<p class="note">Tap any route below to test live responses directly:</p>
+<ul>
+<li><a href="/injury-center.html" style="color:#69b6ff">Open Injury Center Page</a></li>
+<li><a href="/api/health" target="_blank" style="color:#69b6ff">Test /api/health</a></li>
+<li><a href="/api/injuries/nba" target="_blank" style="color:#69b6ff">Test /api/injuries/nba (Statyx)</a></li>
+<li><a href="/api/bigballs-player-search?name=Maxey" target="_blank" style="color:#69b6ff">Test Player Search (Maxey)</a></li>
+<li><a href="/api/team-search?name=Lakers" target="_blank" style="color:#69b6ff">Test Team Search (Lakers)</a></li>
+</ul>
 </div>
 </details>
 
@@ -558,29 +577,6 @@ Active Sport: NBA • Free public sports stats, player performance and team matc
 
 <script>
 let activeSport = "nba";
-
-const FREE_SPORT_SOURCES = {
-nba: {
-espnBase: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba",
-tsdbLeague: "NBA"
-},
-nfl: {
-espnBase: "https://site.api.espn.com/apis/site/v2/sports/football/nfl",
-tsdbLeague: "NFL"
-},
-mlb: {
-espnBase: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb",
-mlbStatsBase: "https://statsapi.mlb.com/api/v1",
-tsdbLeague: "MLB"
-},
-nhl: {
-espnBase: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl",
-nhlWebBase: "https://api-web.nhle.com/v1",
-tsdbLeague: "NHL"
-}
-};
-
-const freeStatsCache = new Map();
 
 const sportConfigs = {
 nba: {
@@ -590,6 +586,8 @@ playerPlaceholder: "Enter an NBA player (e.g. Curry, Doncic, Maxey)",
 defaultOpp: "bos",
 defaultLine: "26.5",
 defaultBase: "27.4",
+injuryEndpoint: "/api/injuries/nba",
+teamFactorsEndpoint: "/api/nba/team-factors",
 leagueTokens: ["nba", "basketball", "wnba", "g league"],
 teamTokens: ["celtics", "nets", "knicks", "76ers", "sixers", "raptors", "bulls", "cavaliers", "pistons", "pacers", "bucks", "hawks", "hornets", "heat", "magic", "wizards", "nuggets", "timberwolves", "thunder", "trail blazers", "blazers", "jazz", "warriors", "clippers", "lakers", "suns", "kings", "mavericks", "rockets", "grizzlies", "pelicans", "spurs"],
 stats: {
@@ -638,10 +636,10 @@ uta: { name: "Utah Jazz", defFactor: 1.03, paceFactor: 1.00, defense: 4, rebound
 was: { name: "Washington Wizards", defFactor: 1.03, paceFactor: 1.01, defense: 4, rebounding: 5 }
 },
 players: [
-{ id: "nba-curry", name: "Stephen Curry", team_name: "Golden State Warriors", team_id: "9", league_name: "NBA", sport: "nba" },
-{ id: "nba-doncic", name: "Luka Dončić", team_name: "Los Angeles Lakers", team_id: "13", league_name: "NBA", sport: "nba" },
-{ id: "nba-maxey", name: "Tyrese Maxey", team_name: "Philadelphia 76ers", team_id: "20", league_name: "NBA", sport: "nba" },
-{ id: "nba-wembanyama", name: "Victor Wembanyama", team_name: "San Antonio Spurs", team_id: "24", league_name: "NBA", sport: "nba" }
+{ id: "nba-curry", name: "Stephen Curry", team_name: "Golden State Warriors", team_id: "gsw", league_name: "NBA", sport: "nba" },
+{ id: "nba-doncic", name: "Luka Dončić", team_name: "Los Angeles Lakers", team_id: "lal", league_name: "NBA", sport: "nba" },
+{ id: "nba-maxey", name: "Tyrese Maxey", team_name: "Philadelphia 76ers", team_id: "phi", league_name: "NBA", sport: "nba" },
+{ id: "nba-wembanyama", name: "Victor Wembanyama", team_name: "San Antonio Spurs", team_id: "sas", league_name: "NBA", sport: "nba" }
 ],
 sampleGames: [
 { date:"2026-12-10", opponent:"BOS", min:35, pts:31, reb:5, ast:7, fg3m:6, fg3a:13, stl:2, blk:0, tov:3 },
@@ -668,6 +666,8 @@ playerPlaceholder: "Enter an NFL player (e.g. Mahomes, Hurts, Lamb)",
 defaultOpp: "kc",
 defaultLine: "24.5",
 defaultBase: "24.8",
+injuryEndpoint: "/api/injuries/nfl",
+teamFactorsEndpoint: "/api/nfl/team-factors",
 leagueTokens: ["nfl", "football", "afc", "nfc"],
 teamTokens: ["bills", "dolphins", "patriots", "jets", "ravens", "bengals", "browns", "steelers", "texans", "colts", "jaguars", "titans", "broncos", "chiefs", "raiders", "chargers", "cowboys", "giants", "eagles", "commanders", "bears", "lions", "packers", "vikings", "falcons", "panthers", "saints", "buccaneers", "cardinals", "rams", "49ers", "seahawks"],
 stats: {
@@ -689,10 +689,10 @@ det: { name: "Detroit Lions", defFactor: 0.99, paceFactor: 1.03, defense: 6, reb
 bal: { name: "Baltimore Ravens", defFactor: 0.96, paceFactor: 1.01, defense: 8, rebounding: 7 }
 },
 players: [
-{ id: "nfl-mahomes", name: "Patrick Mahomes", team_name: "Kansas City Chiefs", team_id: "12", league_name: "NFL", sport: "nfl" },
-{ id: "nfl-hurts", name: "Jalen Hurts", team_name: "Philadelphia Eagles", team_id: "21", league_name: "NFL", sport: "nfl" },
-{ id: "nfl-burrow", name: "Joe Burrow", team_name: "Cincinnati Bengals", team_id: "4", league_name: "NFL", sport: "nfl" },
-{ id: "nfl-lamb", name: "CeeDee Lamb", team_name: "Dallas Cowboys", team_id: "6", league_name: "NFL", sport: "nfl" }
+{ id: "nfl-mahomes", name: "Patrick Mahomes", team_name: "Kansas City Chiefs", team_id: "kc", league_name: "NFL", sport: "nfl" },
+{ id: "nfl-hurts", name: "Jalen Hurts", team_name: "Philadelphia Eagles", team_id: "phi", league_name: "NFL", sport: "nfl" },
+{ id: "nfl-burrow", name: "Joe Burrow", team_name: "Cincinnati Bengals", team_id: "cin", league_name: "NFL", sport: "nfl" },
+{ id: "nfl-lamb", name: "CeeDee Lamb", team_name: "Dallas Cowboys", team_id: "dal", league_name: "NFL", sport: "nfl" }
 ],
 sampleGames: [
 { date:"2026-12-07", opponent:"BUF", pts:26.4, yds:312, td:3, rec:0, att:38, tov:1 },
@@ -717,6 +717,8 @@ playerPlaceholder: "Enter an MLB player (e.g. Ohtani, Harper, Judge)",
 defaultOpp: "lad",
 defaultLine: "2.5",
 defaultBase: "2.6",
+injuryEndpoint: "/api/injuries/mlb",
+teamFactorsEndpoint: "/api/mlb/team-factors",
 leagueTokens: ["mlb", "baseball", "al", "nl"],
 teamTokens: ["orioles", "red sox", "yankees", "rays", "blue jays", "white sox", "guardians", "tigers", "royals", "twins", "astros", "angels", "athletics", "mariners", "rangers", "braves", "marlins", "mets", "phillies", "nationals", "cubs", "reds", "brewers", "pirates", "cardinals", "diamondbacks", "rockies", "dodgers", "padres", "giants"],
 stats: {
@@ -736,10 +738,10 @@ phi: { name: "Philadelphia Phillies", defFactor: 0.97, paceFactor: 1.01, defense
 atl: { name: "Atlanta Braves", defFactor: 0.98, paceFactor: 1.00, defense: 7, rebounding: 6 }
 },
 players: [
-{ id: "mlb-ohtani", name: "Shohei Ohtani", team_name: "Los Angeles Dodgers", team_id: "119", league_name: "MLB", sport: "mlb" },
-{ id: "mlb-harper", name: "Bryce Harper", team_name: "Philadelphia Phillies", team_id: "143", league_name: "MLB", sport: "mlb" },
-{ id: "mlb-judge", name: "Aaron Judge", team_name: "New York Yankees", team_id: "147", league_name: "MLB", sport: "mlb" },
-{ id: "mlb-acuna", name: "Ronald Acuña Jr.", team_name: "Atlanta Braves", team_id: "144", league_name: "MLB", sport: "mlb" }
+{ id: "mlb-ohtani", name: "Shohei Ohtani", team_name: "Los Angeles Dodgers", team_id: "lad", league_name: "MLB", sport: "mlb" },
+{ id: "mlb-harper", name: "Bryce Harper", team_name: "Philadelphia Phillies", team_id: "phi", league_name: "MLB", sport: "mlb" },
+{ id: "mlb-judge", name: "Aaron Judge", team_name: "New York Yankees", team_id: "nyy", league_name: "MLB", sport: "mlb" },
+{ id: "mlb-acuna", name: "Ronald Acuña Jr.", team_name: "Atlanta Braves", team_id: "atl", league_name: "MLB", sport: "mlb" }
 ],
 sampleGames: [
 { date:"2026-09-20", opponent:"LAD", pts:4, h:2, hr:1, rbi:2, bb:1, so:1 },
@@ -762,6 +764,8 @@ playerPlaceholder: "Enter an NHL player (e.g. McDavid, MacKinnon, Matthews)",
 defaultOpp: "edm",
 defaultLine: "1.5",
 defaultBase: "1.7",
+injuryEndpoint: "/api/injuries/nhl",
+teamFactorsEndpoint: "/api/nhl/team-factors",
 leagueTokens: ["nhl", "hockey"],
 teamTokens: ["bruins", "sabres", "red wings", "panthers", "canadiens", "senators", "lightning", "maple leafs", "hurricanes", "blue jackets", "devils", "islanders", "rangers", "flyers", "penguins", "capitals", "blackhawks", "avalanche", "stars", "wild", "predators", "blues", "jets", "utah", "ducks", "flames", "oilers", "kings", "sharks", "kraken", "canucks", "golden knights"],
 stats: {
@@ -781,10 +785,10 @@ col: { name: "Colorado Avalanche", defFactor: 0.98, paceFactor: 1.02, defense: 7
 bos: { name: "Boston Bruins", defFactor: 0.97, paceFactor: 0.99, defense: 8, rebounding: 7 }
 },
 players: [
-{ id: "nhl-mcdavid", name: "Connor McDavid", team_name: "Edmonton Oilers", team_id: "22", league_name: "NHL", sport: "nhl" },
-{ id: "nhl-mackinnon", name: "Nathan MacKinnon", team_name: "Colorado Avalanche", team_id: "21", league_name: "NHL", sport: "nhl" },
-{ id: "nhl-matthews", name: "Auston Matthews", team_name: "Toronto Maple Leafs", team_id: "10", league_name: "NHL", sport: "nhl" },
-{ id: "nhl-kucherov", name: "Nikita Kucherov", team_name: "Tampa Bay Lightning", team_id: "14", league_name: "NHL", sport: "nhl" }
+{ id: "nhl-mcdavid", name: "Connor McDavid", team_name: "Edmonton Oilers", team_id: "edm", league_name: "NHL", sport: "nhl" },
+{ id: "nhl-mackinnon", name: "Nathan MacKinnon", team_name: "Colorado Avalanche", team_id: "col", league_name: "NHL", sport: "nhl" },
+{ id: "nhl-matthews", name: "Auston Matthews", team_name: "Toronto Maple Leafs", team_id: "tor", league_name: "NHL", sport: "nhl" },
+{ id: "nhl-kucherov", name: "Nikita Kucherov", team_name: "Tampa Bay Lightning", team_id: "tbl", league_name: "NHL", sport: "nhl" }
 ],
 sampleGames: [
 { date:"2026-12-10", opponent:"EDM", pts:2, g:1, a:1, sog:5, blk:1, pim:0 },
@@ -826,7 +830,18 @@ const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, fg3m:3.2, fg3a:7.8, min:35.4,
 const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, fg3m:2.9, fg3a:7.4, min:34.8, stl:1.3, blk:0.7, tov:2.6 };
 const sampleSeason = { pts:24.5, reb:11.0, ast:4.2, fg3m:2.7, fg3a:7.1, min:34.2, stl:1.2, blk:0.9, tov:2.8 };
 const sampleTrends = { pts:1.6, reb:-0.6, ast:-0.3 };
-const sampleGames = sportConfigs.nba.sampleGames;
+const sampleGames = [
+{ date:"Sample G1", opponent:"BOS", min:36, pts:34, reb:14, ast:8, fg3m:4, fg3a:9, stl:2, blk:1, tov:3 },
+{ date:"Sample G2", opponent:"NYK", min:35, pts:26, reb:10, ast:6, fg3m:3, fg3a:7, stl:1, blk:0, tov:2 },
+{ date:"Sample G3", opponent:"MIL", min:34, pts:28, reb:9, ast:4, fg3m:3, fg3a:8, stl:1, blk:1, tov:3 },
+{ date:"Sample G4", opponent:"ORL", min:32, pts:18, reb:6, ast:4, fg3m:2, fg3a:6, stl:1, blk:1, tov:2 },
+{ date:"Sample G5", opponent:"MIA", min:37, pts:31, reb:12, ast:2, fg3m:4, fg3a:8, stl:2, blk:1, tov:2 },
+{ date:"Sample G6", opponent:"BKN", min:35, pts:24, reb:9, ast:6, fg3m:3, fg3a:7, stl:1, blk:0, tov:3 },
+{ date:"Sample G7", opponent:"CLE", min:36, pts:27, reb:10, ast:5, fg3m:3, fg3a:8, stl:1, blk:1, tov:2 },
+{ date:"Sample G8", opponent:"IND", min:33, pts:22, reb:8, ast:5, fg3m:2, fg3a:6, stl:1, blk:0, tov:3 },
+{ date:"Sample G9", opponent:"TOR", min:35, pts:25, reb:10, ast:6, fg3m:3, fg3a:7, stl:2, blk:1, tov:2 },
+{ date:"Sample G10", opponent:"CHI", min:34, pts:22, reb:8, ast:4, fg3m:2, fg3a:7, stl:1, blk:1, tov:4 }
+];
 
 function escapeHTML(value){
 return String(value ?? "").replace(/[&<>"']/g,char=>({
@@ -844,124 +859,6 @@ return String(str ?? "")
 .normalize("NFD")
 .replace(/[\u0300-\u036f]/g, "")
 .trim();
-}
-
-async function fetchCachedJSON(url){
-if(freeStatsCache.has(url)) return freeStatsCache.get(url);
-const response = await fetch(url);
-if(!response.ok){
-throw new Error("Request failed ("+response.status+")");
-}
-const data = await response.json();
-freeStatsCache.set(url, data);
-return data;
-}
-
-async function fetchFreeTeams(sportKey, query){
-const q = normalizeText(query);
-const src = FREE_SPORT_SOURCES[sportKey] || FREE_SPORT_SOURCES.nba;
-const data = await fetchCachedJSON(`${src.espnBase}/teams`);
-const rawTeams =
-data?.sports?.[0]?.leagues?.[0]?.teams?.map(t => t.team) ||
-data?.teams ||
-[];
-
-return rawTeams
-.filter(t => {
-if(!q) return true;
-const hay = normalizeText([t.displayName, t.name, t.shortDisplayName, t.abbreviation, t.location].filter(Boolean).join(" "));
-return hay.includes(q);
-})
-.map(t => ({
-idTeam: String(t.id),
-strTeam: t.displayName || t.name || "Team",
-strLeague: src.tsdbLeague,
-strStadium: t.venue?.fullName || "N/A",
-strBadge: t.logos?.[0]?.href || "",
-abbreviation: (t.abbreviation || "").toLowerCase(),
-sport: sportKey
-}));
-}
-
-async function fetchFreeRoster(sportKey, teamId){
-const src = FREE_SPORT_SOURCES[sportKey] || FREE_SPORT_SOURCES.nba;
-
-if(sportKey === "mlb" && src.mlbStatsBase){
-try{
-const rosterData = await fetchCachedJSON(`${src.mlbStatsBase}/teams/${encodeURIComponent(teamId)}/roster?rosterType=active`);
-const list = rosterData?.roster || [];
-if(list.length){
-return list.map(item => ({
-id: String(item.person?.id || ""),
-name: item.person?.fullName || "Player",
-position: item.position?.abbreviation || item.position?.name || "Player",
-sport: "mlb",
-league_name: "MLB"
-}));
-}
-}catch{
-// Fall back to ESPN roster
-}
-}
-
-const data = await fetchCachedJSON(`${src.espnBase}/teams/${encodeURIComponent(teamId)}?enable=roster`);
-const athletes = data?.team?.athletes || [];
-return athletes.map(a => ({
-id: String(a.id || ""),
-name: a.displayName || a.fullName || "Player",
-position: a.position?.abbreviation || a.position?.name || "Player",
-team_name: data?.team?.displayName || "",
-sport: sportKey,
-league_name: src.tsdbLeague
-}));
-}
-
-async function fetchFreeTeamEvents(sportKey, teamId){
-const src = FREE_SPORT_SOURCES[sportKey] || FREE_SPORT_SOURCES.nba;
-const data = await fetchCachedJSON(`${src.espnBase}/teams/${encodeURIComponent(teamId)}/schedule`);
-const events = data?.events || [];
-return events.map(ev => {
-const comp = ev.competitions?.[0] || {};
-const competitors = comp.competitors || [];
-const home = competitors.find(c => c.homeAway === "home");
-const away = competitors.find(c => c.homeAway === "away");
-return {
-dateEvent: String(ev.date || "").slice(0, 10),
-strEvent: ev.name || ev.shortName || `${away?.team?.abbreviation || "AWY"} @ ${home?.team?.abbreviation || "HM"}`,
-intHomeScore: home?.score?.value ?? home?.score ?? null,
-intAwayScore: away?.score?.value ?? away?.score ?? null
-};
-});
-}
-
-async function fetchFreePlayerSearch(sportKey, query){
-const q = normalizeText(query);
-const src = FREE_SPORT_SOURCES[sportKey] || FREE_SPORT_SOURCES.nba;
-const teams = await fetchFreeTeams(sportKey, "");
-const matches = [];
-
-for(const team of teams.slice(0, 14)){
-try{
-const roster = await fetchFreeRoster(sportKey, team.idTeam);
-roster.forEach(p => {
-if(!q || normalizeText(p.name).includes(q) || normalizeText(team.strTeam).includes(q)){
-matches.push({
-id: p.id || `${sportKey}-${normalizeText(p.name)}`,
-name: p.name,
-team_name: p.team_name || team.strTeam,
-team_id: team.idTeam,
-league_name: src.tsdbLeague,
-sport: sportKey
-});
-}
-});
-if(matches.length >= 12) break;
-}catch{
-// Skip individual team errors during search
-}
-}
-
-return matches.slice(0, 12);
 }
 
 function inferPlayerSport(player){
@@ -988,6 +885,7 @@ return null;
 function matchesActiveSport(player, sportKey = activeSport){
 const inferred = inferPlayerSport(player);
 if(inferred) return inferred === sportKey;
+// If the API returned a player record with no league/team metadata at all, keep it only when it has no explicit other-sport tag
 return !player?.sport && !player?.league && !player?.league_name;
 }
 
@@ -1187,7 +1085,7 @@ btn.setAttribute("aria-selected", isSelected ? "true" : "false");
 
 const subtitle = document.getElementById("sportSubtitle");
 if(subtitle){
-subtitle.textContent = "Active Sport: " + cfg.label + " • Free public sports stats, player performance and team matchup analysis.";
+subtitle.textContent = "Active Sport: " + cfg.label + " • Sports statistics, player performance and team matchup analysis.";
 }
 
 const teamInput = document.getElementById("team");
@@ -1221,7 +1119,7 @@ source: "tab-default"
 };
 
 document.getElementById("playerInfo").innerHTML =
-'<p class="note">Showing ' + escapeHTML(cfg.label) + ' sample preview data. Pick a player above or search live rosters to load stats and schedules.</p>';
+'<p class="note">Showing ' + escapeHTML(cfg.label) + ' sample preview data. Pick a player above or search to load stats and game logs.</p>';
 document.getElementById("teammateSplits").innerHTML =
 '<p class="note">Load a ' + escapeHTML(cfg.label) + ' player to see historical splits when injured teammates were out.</p>';
 
@@ -1242,6 +1140,8 @@ updateMatchup();
 updatePlayerVsPlayer();
 updateOverUnder();
 updatePrediction();
+loadLiveTeamFactors();
+loadLiveInjuriesAutomatic();
 if(typeof renderFullInjuryDebug === "function") renderFullInjuryDebug();
 }
 
@@ -1281,18 +1181,24 @@ source: "live-upcoming"
 
 async function resolveUpcomingGameForPlayer(player, analysisData, gamesList){
 const fallbackOpp = sportConfigs[activeSport]?.defaultOpp || "bos";
+const directNext = analysisData?.nextGame || analysisData?.upcomingGame || (Array.isArray(analysisData?.upcomingGames) ? analysisData.upcomingGames[0] : null);
+if(directNext){
+return parseUpcomingEvent(directNext, player?.team_name, gamesList);
+}
+
 const teamId = player?.team_id || player?.team?.id || analysisData?.team_id;
-if(teamId){
+if(teamId && activeSport === "nba"){
 try{
-const events = await fetchFreeTeamEvents(activeSport, teamId);
-const upcoming = events.find(ev => ev.intHomeScore == null && ev.intAwayScore == null) || events[0];
-if(upcoming){
-return parseUpcomingEvent(upcoming, player?.team_name, gamesList);
+const nextData = await getJSON("/api/team/" + encodeURIComponent(teamId) + "/next");
+const events = nextData.results || nextData.events || nextData.games || nextData.data || [];
+if(Array.isArray(events) && events.length){
+return parseUpcomingEvent(events[0], player?.team_name, gamesList);
 }
 }catch{
-// Fallback to sample/last-game context
+// Fallback to last-game context if team next-game endpoint is unavailable
 }
 }
+
 const lastGame = Array.isArray(gamesList) && gamesList.length ? gamesList[0] : null;
 const oppCode = normalizeTeamCode(lastGame?.opponent || lastGame?.opp || "");
 return {
@@ -1463,6 +1369,42 @@ breakdown: perMateSplits
 };
 }
 
+async function fetchTeammatePlayedDates(teammateName){
+const key = String(teammateName || "").trim().toLowerCase();
+if(!key) return null;
+if(teammateLogCache.has(key)) return teammateLogCache.get(key);
+
+try{
+const searchRes = await getJSON("/api/bigballs-player-search?name=" + encodeURIComponent(teammateName) + "&sport=" + encodeURIComponent(activeSport));
+const players = (Array.isArray(searchRes) ? searchRes : (searchRes.data || searchRes.players || []))
+.filter(p => matchesActiveSport(p, activeSport));
+const match = players.find(p => String(p.name || p.full_name || "").toLowerCase() === key) || players[0];
+const id = match?.id || match?.player_id;
+if(!id){
+teammateLogCache.set(key, null);
+return null;
+}
+
+const logs = await getJSON("/api/player/" + encodeURIComponent(id) + "/gamelog?sport=" + encodeURIComponent(activeSport));
+const games = logs.data || logs.games || [];
+const playedDates = new Set(
+games
+.filter(g => {
+const min = getGameStatValue(g, "min");
+return !Number.isFinite(min) || min > 0;
+})
+.map(g => String(g.date || g.game_date || "").slice(0, 10))
+.filter(Boolean)
+);
+
+teammateLogCache.set(key, playedDates);
+return playedDates;
+}catch{
+teammateLogCache.set(key, null);
+return null;
+}
+}
+
 async function renderTeammateOutSplits(){
 const container = document.getElementById("teammateSplits");
 if(!container) return;
@@ -1483,22 +1425,32 @@ if(typeof renderFullInjuryDebug === "function") renderFullInjuryDebug();
 return;
 }
 
+container.innerHTML = '<p class="note">Checking historical game logs with injured teammates out...</p>';
 const playerKey = String(latestAnalysisData?.playerName || latestAnalysisData?.name || "").trim().toLowerCase();
 const cards = [];
-const statKeys = statOrder.slice(0, 5);
 
 for(const mate of injuredTeammates){
 const cleanName = mate.name.replace(/\s*\([^)]*\)\s*$/, "").trim();
+const playedDates = await fetchTeammatePlayedDates(cleanName);
+
 const withoutGames = gamesList.filter(g => {
 const gDate = String(g.date || g.game_date || "").slice(0, 10);
-const cachedDates = teammateOutGamesCache.get(playerKey + "|" + cleanName.toLowerCase());
 const outField = g.out_players ?? g.injured_teammates ?? g.teammates_out ?? "";
 const outText = Array.isArray(outField) ? outField.join(" ").toLowerCase() : String(outField).toLowerCase();
 if(outText && outText.includes(cleanName.toLowerCase())) return true;
-return Boolean(cachedDates && gDate && cachedDates.has(gDate));
+return Boolean(playedDates && playedDates.size > 0 && gDate && !playedDates.has(gDate));
 });
 
+const outDateSet = new Set(
+withoutGames
+.map(g => String(g.date || g.game_date || "").slice(0, 10))
+.filter(Boolean)
+);
+teammateOutGamesCache.set(playerKey + "|" + cleanName.toLowerCase(), outDateSet);
+
 const withGames = gamesList.filter(g => !withoutGames.includes(g));
+const statKeys = statOrder.slice(0, 5);
+
 if(!withoutGames.length){
 cards.push(
 '<div class="stat">' +
@@ -1519,10 +1471,16 @@ const diffStr = inAvg !== null ? ' (' + (diff >= 0 ? '+' : '') + diff.toFixed(1)
 return '<div><strong>' + (stats[k] || k).toUpperCase() + ':</strong> ' + outAvg.toFixed(1) + diffStr + '</div>';
 }).filter(Boolean).join("");
 
+const gameDates = withoutGames
+.slice(0, 5)
+.map(g => escapeHTML(String(g.date || g.game_date || "").slice(0, 10)) + ' (' + getGameStatValue(g, "pts") + ' pts)')
+.join(", ");
+
 cards.push(
 '<div class="stat">' +
 '<h3>Without ' + escapeHTML(cleanName) + ' (' + withoutGames.length + 'g)</h3>' +
 lines +
+'<small>Recent games out: ' + gameDates + '</small>' +
 '</div>'
 );
 }
@@ -1750,6 +1708,55 @@ box.innerHTML = '<p class="note">Could not calculate Over/Under: '+escapeHTML(er
 }
 }
 
+async function loadLiveTeamFactors(){
+const endpoint = sportConfigs[activeSport]?.teamFactorsEndpoint;
+if(!endpoint) return;
+try{
+const data = await getJSON(endpoint);
+const incoming = data?.factors || data?.data || {};
+let changed = false;
+
+Object.entries(incoming).forEach(([rawKey, val])=>{
+const key = normalizeTeamCode(rawKey);
+if(!ouOpponentFactors[key] || !val) return;
+if(Number.isFinite(Number(val.defFactor))) ouOpponentFactors[key].defFactor = Number(val.defFactor);
+if(Number.isFinite(Number(val.paceFactor))) ouOpponentFactors[key].paceFactor = Number(val.paceFactor);
+if(Number.isFinite(Number(val.defense))) ouOpponentFactors[key].defense = Number(val.defense);
+if(Number.isFinite(Number(val.rebounding))) ouOpponentFactors[key].rebounding = Number(val.rebounding);
+changed = true;
+});
+
+if(changed){
+updateMatchup();
+updateOverUnder();
+updatePrediction();
+}
+}catch{
+// Keep built-in ouOpponentFactors seamlessly when route is unavailable
+}
+}
+
+async function loadLiveInjuriesAutomatic(){
+const endpoint = sportConfigs[activeSport]?.injuryEndpoint;
+if(!endpoint) return;
+try{
+const data = await getJSON(endpoint);
+const records = Array.isArray(data)
+? data
+: (data.injuries || data.data || data.players || []);
+if(Array.isArray(records)){
+liveInjuryRecords = records;
+updateMatchup();
+updateOverUnder();
+updatePrediction();
+renderTeammateOutSplits();
+if(typeof renderFullInjuryDebug === "function") renderFullInjuryDebug();
+}
+}catch{
+// Keep empty automatic injury list when endpoint is unavailable
+}
+}
+
 function computeWindowMapFromGames(games, limit){
 if(!Array.isArray(games) || !games.length) return {};
 const slice = typeof limit === "number" ? games.slice(0, limit) : games;
@@ -1867,6 +1874,21 @@ container.appendChild(card);
 });
 }
 
+async function getJSON(url){
+const response = await fetch(url);
+const text = await response.text();
+let data = {};
+try{
+data = text ? JSON.parse(text) : {};
+}catch{
+data = { raw: text };
+}
+if(!response.ok){
+throw new Error(data.error?.message || data.error || ("Request failed ("+response.status+")"));
+}
+return data;
+}
+
 function selectRosterPlayer(playerName){
 const name = String(playerName || "").trim();
 if(!name) return;
@@ -1881,24 +1903,29 @@ searchPlayer();
 async function searchTeam(){
 const q = document.getElementById("team").value.trim();
 const result = document.getElementById("teamResult");
-const cfg = sportConfigs[activeSport] || sportConfigs.nba;
+if(!q){
+result.textContent = "Enter a team name first.";
+return;
+}
 
-result.textContent = `Searching free ${cfg.label} teams...`;
+result.textContent = "Searching teams...";
 
 try{
-const teams = await fetchFreeTeams(activeSport, q);
+const data = await getJSON("/api/team-search?name="+encodeURIComponent(q)+"&sport="+encodeURIComponent(activeSport));
+const teams = data.teams || data.data || [];
+
 if(!teams.length){
-result.textContent = `No ${cfg.label} teams found.`;
+result.textContent = "No teams found.";
 return;
 }
 
 result.innerHTML = "";
 
 teams.slice(0,8).forEach(team=>{
-const id = escapeHTML(team.idTeam);
-const name = escapeHTML(team.strTeam);
-const league = escapeHTML(team.strLeague);
-const stadium = escapeHTML(team.strStadium);
+const id = escapeHTML(team.idTeam || team.id || "");
+const name = escapeHTML(team.strTeam || team.name || "Team");
+const league = escapeHTML(team.strLeague || "");
+const stadium = escapeHTML(team.strStadium || "N/A");
 const badge = team.strBadge
 ? '<img src="'+escapeHTML(team.strBadge)+'" alt="">'
 : "";
@@ -1930,48 +1957,43 @@ box.hidden = false;
 box.textContent = "Loading...";
 
 try{
-if(type === "players"){
-const roster = (await fetchFreeRoster(activeSport, teamId)).filter(p => matchesActiveSport(p, activeSport));
+const data = await getJSON("/api/team/"+encodeURIComponent(teamId)+"/"+encodeURIComponent(type)+"?sport="+encodeURIComponent(activeSport));
+
+if(type==="players"){
+const roster = (data.player || []).filter(p => matchesActiveSport(p, activeSport));
 if(!roster.length){
 box.textContent = "No " + (sportConfigs[activeSport]?.label || "") + " roster data available.";
 return;
 }
 box.innerHTML = "";
-roster.slice(0, 25).forEach(p=>{
-const playerName = p.name || "Player";
-const pos = p.position || "Player";
+roster.forEach(p=>{
+const playerName = p.strPlayer || p.name || "Player";
+const pos = p.strPosition || p.position || "Player";
 const btn = document.createElement("button");
 btn.type = "button";
 btn.className = "roster-btn";
 btn.textContent = playerName + " — " + pos;
-btn.onclick = () => loadAnalysis({ id: p.id, name: playerName, team_name: p.team_name || "", league_name: p.league_name || sportConfigs[activeSport].label, sport: activeSport });
+btn.onclick = () => selectRosterPlayer(playerName);
 box.appendChild(btn);
 });
 return;
 }
 
-const events = await fetchFreeTeamEvents(activeSport, teamId);
+const events = data.results || data.events || [];
 if(!events.length){
 box.textContent = "No games found.";
 return;
 }
-
-const filteredEvents = type === "recent"
-? events.filter(e => e.intHomeScore != null && e.intAwayScore != null).slice(-5).reverse()
-: events.filter(e => e.intHomeScore == null && e.intAwayScore == null).slice(0, 5);
-
-const displayEvents = filteredEvents.length ? filteredEvents : events.slice(0, 5);
-if(type === "next" && displayEvents[0]){
-upcomingGameContext = parseUpcomingEvent(displayEvents[0], "", currentGamesList) || upcomingGameContext;
+if(type === "next" && events[0]){
+upcomingGameContext = parseUpcomingEvent(events[0], "", currentGamesList) || upcomingGameContext;
 applyUpcomingOpponentSelection(upcomingGameContext.opponentCode);
 updateMatchup();
 updateOverUnder();
 updatePrediction();
 }
-
-box.innerHTML = displayEvents.map(e=>{
+box.innerHTML = events.slice(0,5).map(e=>{
 const score = (e.intHomeScore != null && e.intAwayScore != null)
-? ' ('+escapeHTML(e.intAwayScore)+'-'+escapeHTML(e.intHomeScore)+')'
+? ' ('+escapeHTML(e.intHomeScore)+'-'+escapeHTML(e.intAwayScore)+')'
 : "";
 return '<div>'+escapeHTML(e.dateEvent || "")+': <strong>'+escapeHTML(e.strEvent || "")+'</strong>'+score+'</div>';
 }).join("");
@@ -2002,22 +2024,27 @@ renderPlayerButtons(cfg.players || []);
 return;
 }
 
-result.textContent = "Searching free " + cfg.label + " rosters...";
+result.textContent = "Searching " + cfg.label + " players...";
 
-let livePlayers = [];
+let apiPlayers = [];
 try{
-const rawList = await fetchFreePlayerSearch(activeSport, q);
-livePlayers = rawList.filter(p => matchesActiveSport(p, activeSport));
+const response = await getJSON(
+"/api/bigballs-player-search?name="+encodeURIComponent(q)+"&sport="+encodeURIComponent(activeSport)
+);
+const rawList = Array.isArray(response)
+? response
+: (response.data || response.players || []);
+apiPlayers = rawList.filter(p => matchesActiveSport(p, activeSport));
 }catch{
-livePlayers = [];
+apiPlayers = [];
 }
 
 const localMatches = getSportLocalPlayers(q);
 const merged = [];
 const seenKeys = new Set();
 
-[...livePlayers, ...localMatches].forEach(p => {
-const key = normalizeText(p.name) + "|" + normalizeText(p.team_name || "");
+[...apiPlayers, ...localMatches].forEach(p => {
+const key = normalizeText(p.name || p.full_name || "") + "|" + normalizeText(p.team_name || p.team?.name || "");
 if(!key || seenKeys.has(key)) return;
 seenKeys.add(key);
 merged.push(Object.assign({}, p, { sport: activeSport, league_name: p.league_name || cfg.label }));
@@ -2037,10 +2064,10 @@ if(!result) return;
 result.innerHTML = "";
 
 players.forEach(player=>{
-const id = player.id || ("local-" + normalizeText(player.name));
-const name = player.name || "Player";
-const teamName = player.team_name || "Unknown team";
-const teamId = player.team_id || "";
+const id = player.id || player.player_id || ("local-" + normalizeText(player.name));
+const name = player.name || player.full_name || [player.first_name, player.last_name].filter(Boolean).join(" ") || "Player";
+const teamName = player.team_name || player.team?.name || "Unknown team";
+const teamId = player.team_id || player.team?.id || "";
 const leagueName = player.league_name || sportConfigs[activeSport]?.label || "";
 
 const button = document.createElement("button");
@@ -2060,44 +2087,47 @@ const section = document.getElementById("analysisSection");
 section.open = true;
 
 document.getElementById("playerInfo").textContent =
-"Loading " + cfg.label + " data for "+player.name+"...";
+"Loading " + cfg.label + " analysis for "+player.name+"...";
 
 ["last5","last10","season","trends","games"]
 .forEach(id=>{
 document.getElementById(id).innerHTML = "";
 });
 
-let gamesList = cfg.sampleGames || sampleGames;
-if(player.team_id){
+let data = null;
+let gamesList = [];
+
 try{
-const events = await fetchFreeTeamEvents(activeSport, player.team_id);
-const completed = events.filter(e => e.intHomeScore != null && e.intAwayScore != null).slice(-10).reverse();
-if(completed.length){
-gamesList = completed.map((ev, idx) => {
-const fallback = (cfg.sampleGames && cfg.sampleGames[idx % cfg.sampleGames.length]) || sampleGames[0];
-const oppMatch = String(ev.strEvent || "").match(/\b([A-Z]{2,4})\b/g);
-const oppCode = oppMatch && oppMatch.length ? oppMatch[oppMatch.length - 1] : fallback.opponent;
-return Object.assign({}, fallback, {
-date: ev.dateEvent || fallback.date,
-opponent: oppCode
-});
-});
-}
+data = await getJSON(
+"/api/player/"+encodeURIComponent(player.id)+"/analysis?sport="+encodeURIComponent(activeSport)
+);
+const logs = await getJSON(
+"/api/player/"+encodeURIComponent(player.id)+"/gamelog?sport="+encodeURIComponent(activeSport)
+);
+gamesList = data.games || logs.data || logs.games || [];
 }catch{
-// Use sport sample games if schedule lookup fails
-}
+data = null;
+gamesList = [];
 }
 
-const avgMap = computeWindowMapFromGames(gamesList);
-const last5Map = computeWindowMapFromGames(gamesList, 5);
-const last10Map = computeWindowMapFromGames(gamesList, 10);
+if(!Array.isArray(gamesList) || !gamesList.length){
+gamesList = cfg.sampleGames || sampleGames;
+}
 
-latestAnalysisData = {
+const avgMap = data?.availableGameAverage || computeWindowMapFromGames(gamesList);
+const last5Map = data?.last5 || computeWindowMapFromGames(gamesList, 5);
+const last10Map = data?.last10 || computeWindowMapFromGames(gamesList, 10);
+
+latestAnalysisData = Object.assign(
+{},
+data || {},
+{
 playerName: player.name,
-team_name: player.team_name || "",
+team_name: player.team_name || data?.team_name || "",
 sport: activeSport,
 availableGameAverage: avgMap
-};
+}
+);
 currentGamesList = gamesList;
 currentSeasonAvg = avgMap;
 
@@ -2105,7 +2135,7 @@ document.getElementById("playerInfo").innerHTML =
 "<h3>"+escapeHTML(player.name)+"</h3>"+
 "<p>"+escapeHTML(player.team_name || "")+
 " | "+escapeHTML(player.league_name || cfg.label)+"</p>"+
-"<p>Games in sample: "+gamesList.length+"</p>";
+"<p>Games analyzed: "+escapeHTML(data?.gamesAnalyzed ?? gamesList.length)+"</p>";
 
 renderStats("last5", last5Map, avgMap);
 renderStats("last10", last10Map, avgMap);
@@ -2114,14 +2144,14 @@ renderConsistency();
 
 const trendObj = {};
 statOrder.slice(0, 3).forEach(k => {
-trendObj[k] = Number(((last5Map[k] ?? 0) - (avgMap[k] ?? 0)).toFixed(2));
+trendObj[k] = data?.recentTrend?.[k] ?? Number(((last5Map[k] ?? 0) - (avgMap[k] ?? 0)).toFixed(2));
 });
 renderStats("trends", trendObj, null);
 
 renderGames(gamesList);
 renderTeammateOutSplits();
 
-const resolvedUpcoming = await resolveUpcomingGameForPlayer(player, latestAnalysisData, gamesList);
+const resolvedUpcoming = await resolveUpcomingGameForPlayer(player, data, gamesList);
 if(resolvedUpcoming){
 upcomingGameContext = resolvedUpcoming;
 applyUpcomingOpponentSelection(resolvedUpcoming.opponentCode);
@@ -2210,13 +2240,22 @@ container.innerHTML = "";
 container.appendChild(wrapper);
 }
 
+function checkHealth(){
+const result = document.getElementById("healthResult");
+if(!result) return;
+result.textContent = "Checking...";
+
+getJSON("/api/health")
+.then(data=>{ result.textContent = JSON.stringify(data,null,2); })
+.catch(error=>{ result.textContent = error.message; });
+}
+
 function dumpInjuryDebug(){
 const el = document.getElementById("healthResult");
 if(!el) return;
 const oppKey = document.getElementById("ouOpponent")?.value || upcomingGameContext.opponentCode;
 el.textContent = JSON.stringify({
 sport: activeSport,
-cachedEndpoints: freeStatsCache.size,
 player: latestAnalysisData?.playerName || null,
 teamCode: normalizeTeamCode(latestAnalysisData?.team_name || latestAnalysisData?.team_abbreviation || ""),
 oppKey,
@@ -2234,6 +2273,17 @@ const playerTeamRaw = srcPlayer?.team_abbreviation || srcPlayer?.team_name || sr
 const playerTeamCode = normalizeTeamCode(playerTeamRaw);
 const oppCode = normalizeTeamCode(oppKey);
 
+const rawTeamMatches = Array.isArray(liveInjuryRecords)
+? liveInjuryRecords.filter(rec => {
+const recTeamRaw = String(rec.team_abbreviation || rec.team || rec.team_name || rec.opponent || "").toLowerCase();
+const recTeamCode = normalizeTeamCode(recTeamRaw);
+const pRawLower = String(playerTeamRaw || "").toLowerCase();
+return (playerTeamCode && recTeamCode === playerTeamCode) ||
+(pRawLower && recTeamRaw && (recTeamRaw.includes(pRawLower) || pRawLower.includes(recTeamRaw))) ||
+(oppCode && oppCode !== "neutral" && recTeamCode === oppCode);
+})
+: [];
+
 const matchedInjuries = typeof getAutomaticInjuries === "function"
 ? getAutomaticInjuries(srcPlayer, oppKey)
 : [];
@@ -2244,9 +2294,13 @@ datesCount: setVal instanceof Set ? setVal.size : 0,
 sampleDates: setVal instanceof Set ? Array.from(setVal).slice(0, 5) : []
 }));
 
+const logCacheEntries = Array.from(teammateLogCache.entries()).map(([k, setVal]) => ({
+teammate: k,
+playedDatesCount: setVal instanceof Set ? setVal.size : (setVal === null ? "null/failed" : 0)
+}));
+
 return {
 sport: activeSport,
-cachedEndpoints: freeStatsCache.size,
 playerName,
 playerTeamRaw,
 playerTeamCode,
@@ -2254,8 +2308,11 @@ oppKey,
 oppCode,
 upcomingGameContext,
 liveInjuryCount: Array.isArray(liveInjuryRecords) ? liveInjuryRecords.length : 0,
+rawTeamOrOppMatchesCount: rawTeamMatches.length,
+rawTeamOrOppMatches: rawTeamMatches,
 matchedInjuries,
 outCacheEntries,
+logCacheEntries,
 gamesLoadedCount: Array.isArray(currentGamesList) ? currentGamesList.length : 0
 };
 }
@@ -2265,6 +2322,15 @@ const box = document.getElementById("fullInjuryDebug");
 if(!box) return;
 
 const snap = getFullInjuryDebugSnapshot();
+const rawRows = snap.rawTeamOrOppMatches.length
+? snap.rawTeamOrOppMatches.map(r => {
+const name = r.player_name || r.player || r.name || "Unknown";
+const team = r.team_abbreviation || r.team || r.team_name || "-";
+const status = r.status || r.injury_status || r.injury || "-";
+return "<tr><td>"+escapeHTML(name)+"</td><td>"+escapeHTML(team)+"</td><td>"+escapeHTML(status)+"</td></tr>";
+}).join("")
+: '<tr><td colspan="3">No raw injury records matched player team or opponent.</td></tr>';
+
 const matchedRows = snap.matchedInjuries.length
 ? snap.matchedInjuries.map(m =>
 "<tr><td>"+escapeHTML(m.name)+"</td><td>"+escapeHTML(m.role)+"</td><td>"+Math.round((m.usageShare || 0) * 100)+"%</td></tr>"
@@ -2276,9 +2342,12 @@ const cacheSummary = snap.outCacheEntries.length
 : "<li>No entries in teammateOutGamesCache yet.</li>";
 
 box.innerHTML =
-"<p><strong>Sport:</strong> "+escapeHTML(snap.sport.toUpperCase())+" • <strong>Cached Responses:</strong> "+snap.cachedEndpoints+" • <strong>Player:</strong> "+escapeHTML(snap.playerName || "None")+" • <strong>Games:</strong> "+snap.gamesLoadedCount+"</p>"+
+"<p><strong>Sport:</strong> "+escapeHTML(snap.sport.toUpperCase())+" • <strong>Player:</strong> "+escapeHTML(snap.playerName || "None")+" • <strong>Team:</strong> "+escapeHTML(snap.playerTeamRaw || "-")+" (<code>"+escapeHTML(snap.playerTeamCode || "-")+"</code>) • <strong>Opp:</strong> <code>"+escapeHTML(snap.oppCode || "-")+"</code> • <strong>Games:</strong> "+snap.gamesLoadedCount+"</p>"+
+"<p><strong>Live Injuries Total:</strong> "+snap.liveInjuryCount+" • <strong>Raw Team/Opp Matches:</strong> "+snap.rawTeamOrOppMatchesCount+" • <strong>Matched Roles:</strong> "+snap.matchedInjuries.length+"</p>"+
 "<h4>Matched Injuries (Used by Splits & Calculators)</h4>"+
 '<div class="table-wrap"><table><thead><tr><th>Player (Status)</th><th>Role</th><th>USG Share</th></tr></thead><tbody>'+matchedRows+"</tbody></table></div>"+
+"<h4>Raw Injury Records Matching Team or Opponent</h4>"+
+'<div class="table-wrap"><table><thead><tr><th>Name</th><th>Team</th><th>Status</th></tr></thead><tbody>'+rawRows+"</tbody></table></div>"+
 "<h4>teammateOutGamesCache</h4>"+
 "<ul>"+cacheSummary+"</ul>"+
 "<pre>"+escapeHTML(JSON.stringify(snap, null, 2))+"</pre>";
@@ -2499,6 +2568,8 @@ updateMatchup();
 updatePlayerVsPlayer();
 updateOverUnder();
 updatePrediction();
+loadLiveTeamFactors();
+loadLiveInjuriesAutomatic();
 renderFullInjuryDebug();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
