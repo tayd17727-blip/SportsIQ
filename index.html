@@ -512,22 +512,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-<script>
-try {
-  document.querySelectorAll("button").forEach((btn) => {
-    btn.style.outline = "2px solid #22c55e";
-  });
-  const note = document.createElement("p");
-  note.textContent = "Inline test script ran.";
-  note.style.cssText = "color:#86efac;font-weight:700";
-  document.querySelector("main")?.prepend(note);
-} catch (err) {
-  const errBox = document.createElement("pre");
-  errBox.textContent = "Inline test failed: " + err.message;
-  errBox.style.cssText = "color:#fca5a5";
-  document.body.prepend(errBox);
-}
 </script>
 </body>
-
 </html>
