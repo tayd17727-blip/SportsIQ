@@ -1,582 +1,531 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SportsIQ</title>
+
 <style>
-:root{
---bg:#0b1320;
---card:#132033;
---card-2:#192942;
---text:#eef4fb;
---muted:#9db0c9;
---line:#283b59;
---btn:#38bdf8;
---btn-text:#06121f;
---up:#22c55e;
---down:#f87171;
---radius:12px;
-}
-
-*{ box-sizing:border-box; }
-
+*{box-sizing:border-box}
 body{
+font-family:system-ui,sans-serif;
 margin:0;
-font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-background:var(--bg);
-color:var(--text);
-line-height:1.45;
+background:#101827;
+color:#f4f7fb
 }
-
-.container{
-max-width:920px;
-margin:0 auto;
-padding:18px 14px 48px;
+main{max-width:900px;margin:auto;padding:20px}
+section{
+background:#1b2940;
+padding:18px;
+border-radius:14px;
+margin:14px 0
 }
-
-.app-header{
-margin-bottom:14px;
+details.panel{
+background:#1b2940;
+border-radius:14px;
+margin:14px 0;
+overflow:hidden
 }
-
-.app-header h1{
-margin:0;
-font-size:1.5rem;
+details.panel > summary{
+list-style:none;
+cursor:pointer;
+padding:16px 18px;
+font-size:1.25rem;
+font-weight:700;
 display:flex;
 align-items:center;
-gap:8px;
+justify-content:space-between;
+gap:12px;
+user-select:none
 }
-
-.app-header p{
-margin:4px 0 0;
-color:var(--muted);
-font-size:.9rem;
+details.panel > summary::-webkit-details-marker{display:none}
+details.panel > summary::after{
+content:"▾";
+color:#69b6ff;
+font-size:1.15rem;
+transition:transform .2s ease
 }
-
-.card{
-background:var(--card);
-border:1px solid var(--line);
-border-radius:var(--radius);
-padding:15px;
-margin-bottom:12px;
+details.panel[open] > summary::after{
+transform:rotate(180deg)
 }
-
-.card h2{
-margin:0 0 10px;
-font-size:1.1rem;
+details.panel > .panel-body{
+padding:0 18px 18px;
+border-top:1px solid #2b3f61
 }
-
-.subpanel{
-background:var(--card-2);
-border:1px solid var(--line);
+details.sub-panel{
+background:#223450;
 border-radius:10px;
-padding:12px;
-margin-top:10px;
+margin:10px 0;
+overflow:hidden
 }
-
-.subpanel h3,
-.subpanel h4{
-margin:0 0 8px;
+details.sub-panel > summary{
+list-style:none;
+cursor:pointer;
+padding:12px 14px;
+font-size:1.02rem;
+font-weight:700;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+user-select:none
+}
+details.sub-panel > summary::-webkit-details-marker{display:none}
+details.sub-panel > summary::after{
+content:"▾";
+color:#69b6ff;
 font-size:1rem;
+transition:transform .2s ease
 }
-
-.row{
+details.sub-panel[open] > summary::after{
+transform:rotate(180deg)
+}
+details.sub-panel > .sub-body{
+padding:0 14px 14px;
+border-top:1px solid #334b70
+}
+input,button,select{
+font:inherit;
+padding:12px;
+border-radius:8px;
+border:0;
+margin:4px 0;
+touch-action:manipulation
+}
+input{width:min(100%,400px)}
+button{
+background:#69b6ff;
+color:#071525;
+font-weight:700;
+cursor:pointer
+}
+button:disabled{opacity:.5}
+.toggle-group{
 display:flex;
 flex-wrap:wrap;
 gap:8px;
+margin-top:10px
+}
+.toggle-btn{
+display:inline-flex;
 align-items:center;
-margin-bottom:10px;
-}
-
-.field-group{
-display:flex;
-flex-direction:column;
-gap:5px;
-margin-bottom:10px;
-width:100%;
-}
-
-.field-group label{
-font-size:.88rem;
-color:var(--muted);
-font-weight:600;
-}
-
-input[type="text"],
-input[type="number"],
-select{
-width:100%;
-background:var(--card-2);
-color:var(--text);
-border:1px solid var(--line);
-border-radius:8px;
-padding:10px 12px;
-font-size:.95rem;
-}
-
-.subpanel input[type="text"],
-.subpanel input[type="number"],
-.subpanel select{
-background:var(--card);
-}
-
-button{
-background:var(--btn);
-color:var(--btn-text);
-border:none;
-border-radius:8px;
-padding:10px 14px;
+gap:6px;
+background:#2b4163;
+color:#e6f0fc;
+padding:9px 13px;
 font-size:.92rem;
-font-weight:700;
-cursor:pointer;
+border:1px solid #446496
 }
-
-button.secondary{
-background:var(--card-2);
-color:var(--text);
-border:1px solid var(--line);
+.toggle-btn::before{
+content:"☐";
+font-size:1rem;
+line-height:1
 }
-
-button.toggle-btn.active{
-background:var(--btn);
-color:var(--btn-text);
-border-color:var(--btn);
+.toggle-btn.active,
+.toggle-btn[aria-pressed="true"]{
+background:#69b6ff;
+color:#071525;
+border-color:#69b6ff
 }
-
-.note{
-color:var(--muted);
-font-size:.86rem;
-margin:6px 0 0;
+.toggle-btn.active::before,
+.toggle-btn[aria-pressed="true"]::before{
+content:"☑"
 }
-
-details.accordion{
-background:var(--card);
-border:1px solid var(--line);
-border-radius:var(--radius);
-padding:12px 15px;
-margin-bottom:12px;
-}
-
-details.accordion > summary{
-cursor:pointer;
-font-weight:700;
-font-size:1.03rem;
-list-style:none;
-display:flex;
-align-items:center;
-justify-content:space-between;
-gap:8px;
-}
-
-details.accordion > summary::after{
-content:"▾";
-color:var(--muted);
-font-size:.9rem;
-}
-
-details.accordion[open] > summary::after{
-content:"▴";
-}
-
-details.accordion[open] > summary{
-margin-bottom:10px;
-padding-bottom:8px;
-border-bottom:1px solid var(--line);
-}
-
-details.sub-accordion{
-background:var(--card-2);
-border:1px solid var(--line);
-border-radius:9px;
-padding:10px 12px;
-margin-top:8px;
-}
-
-details.sub-accordion > summary{
-cursor:pointer;
-font-weight:600;
-font-size:.96rem;
-list-style:none;
-display:flex;
-align-items:center;
-justify-content:space-between;
-}
-
-details.sub-accordion > summary::after{
-content:"▾";
-color:var(--muted);
-font-size:.85rem;
-}
-
-details.sub-accordion[open] > summary::after{
-content:"▴";
-}
-
-details.sub-accordion[open] > summary{
-margin-bottom:10px;
-padding-bottom:6px;
-border-bottom:1px solid var(--line);
-}
-
-.stats-grid{
+.note{color:#b8c8dc;font-size:.92rem}
+.grid{
 display:grid;
-grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
-gap:8px;
-margin-top:6px;
+grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+gap:10px;
+margin-top:10px
 }
-
-.stat{
-background:var(--card);
-border:1px solid var(--line);
-border-radius:9px;
-padding:10px;
+.two-col{
+display:grid;
+grid-template-columns:1fr;
+gap:12px
 }
-
-.stat h3{
-margin:0 0 4px;
-font-size:.8rem;
-color:var(--muted);
-font-weight:600;
+@media(min-width:640px){
+.two-col{
+grid-template-columns:1fr 1fr
 }
-
-.stat strong{
-font-size:1.12rem;
+}
+.matchup-box{
+background:#263b59;
+padding:15px;
+border-radius:10px
+}
+.matchup-box label{
 display:block;
+margin-top:8px
 }
-
-.stat small{
-display:block;
-margin-top:4px;
-color:var(--muted);
-font-size:.76rem;
-}
-
-.delta-up{ color:var(--up); font-weight:700; }
-.delta-down{ color:var(--down); font-weight:700; }
-
-.table-wrap{
-overflow-x:auto;
-margin-top:6px;
-}
-
-table{
+.matchup-box select,
+.matchup-box input{
 width:100%;
-border-collapse:collapse;
-font-size:.86rem;
+padding:10px;
+background:#f4f7fb;
+color:#071525
 }
-
-th, td{
-padding:7px 8px;
-border-bottom:1px solid var(--line);
-text-align:left;
-white-space:nowrap;
+.stat{
+background:#263b59;
+padding:14px;
+border-radius:10px
 }
-
-th{
-color:var(--muted);
-font-weight:600;
+.stat h3{font-size:13px;color:#b8c8dc;margin:0}
+.stat strong{display:block;font-size:25px;margin-top:4px}
+.stat small{display:block;color:#b8c8dc;font-size:12px;margin-top:4px}
+.delta-up{color:#34d399;font-weight:700}
+.delta-down{color:#f87171;font-weight:700}
+.glossary-list{
+display:grid;
+grid-template-columns:1fr;
+gap:10px;
+margin-top:10px
 }
-
-.checkbox-row{
-display:flex;
-align-items:center;
-gap:8px;
-margin:10px 0 6px;
-font-size:.92rem;
-cursor:pointer;
+@media(min-width:640px){
+.glossary-list{
+grid-template-columns:1fr 1fr
 }
-
-.checkbox-row input[type="checkbox"]{
-width:18px;
-height:18px;
-margin:0;
 }
-
+.glossary-item{
+background:#263b59;
+padding:14px;
+border-radius:10px
+}
+.glossary-item strong{
+display:block;
+color:#69b6ff;
+margin-bottom:4px
+}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td,th{
+padding:9px;
+border-bottom:1px solid #40516b;
+text-align:left
+}
+.table-wrap{overflow-x:auto}
+pre{
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+color:#d8e7fa
+}
 .team-card{
-background:var(--card-2);
-border:1px solid var(--line);
+background:#263b59;
+padding:14px;
 border-radius:10px;
-padding:10px 12px;
-margin-top:8px;
+margin-top:12px
 }
-
 .team-header{
 display:flex;
 align-items:center;
-gap:10px;
-margin-bottom:8px;
+gap:12px
 }
-
 .team-header img{
-width:32px;
-height:32px;
-object-fit:contain;
+width:52px;
+height:52px;
+object-fit:contain
 }
-
 .team-actions{
 display:flex;
 flex-wrap:wrap;
-gap:6px;
+gap:8px;
+margin-top:10px
 }
-
+.team-actions button{
+padding:8px 12px;
+font-size:.9rem
+}
 .team-extra{
-margin-top:8px;
-padding-top:8px;
-border-top:1px solid var(--line);
-font-size:.86rem;
+margin-top:10px;
+padding-top:10px;
+border-top:1px solid #40516b
 }
-
 .roster-btn{
-display:inline-block;
-margin:3px 6px 3px 0;
-padding:6px 10px;
-font-size:.82rem;
-background:var(--card);
-color:var(--text);
-border:1px solid var(--line);
+display:block;
+width:100%;
+text-align:left;
+background:#1b2940;
+color:#f4f7fb;
+border:1px solid #446496;
+padding:9px 12px;
+margin:6px 0;
+font-weight:600
 }
-
-.glossary-list{
-margin:6px 0 0;
-padding-left:18px;
-color:var(--muted);
-font-size:.88rem;
-}
-
-.glossary-list li{
-margin-bottom:6px;
-}
-
-pre{
-background:var(--card-2);
-border:1px solid var(--line);
-border-radius:8px;
-padding:10px;
-overflow:auto;
-font-size:.8rem;
-margin:8px 0 0;
+.roster-btn:hover{
+background:#2b4163
 }
 </style>
 </head>
-<body>
-<div class="container">
-<header class="app-header">
-<h1>🏆 SportsIQ</h1>
-<p>Sports statistics, player performance and team matchup analysis. Tap any dropdown to expand or collapse.</p>
-</header>
 
-<section class="card">
+<body>
+<main>
+
+<h1>🏆 SportsIQ</h1>
+<p class="note">
+Sports statistics, player performance and team matchup analysis. Tap any dropdown to expand or collapse.
+</p>
+
+<section>
 <h2>Team Search</h2>
-<div class="field-group">
-<input id="team" type="text" placeholder="Enter a team name (e.g. 76ers, Lakers)" onkeydown="if(event.key==='Enter') searchTeam()" />
-</div>
-<div class="row">
+<input id="team" placeholder="Enter a team name (e.g. 76ers, Lakers)" onkeydown="if(event.key==='Enter')searchTeam()">
 <button type="button" onclick="searchTeam()">Search Teams</button>
-</div>
 <div id="teamResult" class="note">Team results appear here.</div>
 </section>
 
-<section class="card">
+<section>
 <h2>Player Search</h2>
-<div class="field-group">
-<input id="player" type="text" placeholder="Enter player name (e.g. Maxey)" onkeydown="if(event.key==='Enter') searchPlayer()" />
-</div>
-<div class="row">
+<input id="player" placeholder="Enter player name (e.g. Maxey)" onkeydown="if(event.key==='Enter')searchPlayer()">
 <button type="button" onclick="searchPlayer()">Search Players</button>
-</div>
-<div id="playerResult" class="note">Player search results appear here.</div>
+<div id="playerResult"></div>
 </section>
 
-<details id="analysisSection" class="accordion" open>
+<details id="analysisSection" class="panel" open>
 <summary>Player Performance Analysis</summary>
-<p id="playerInfo" class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p>
+<div class="panel-body">
+<div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p></div>
 
-<details class="sub-accordion">
+<details class="sub-panel" open>
 <summary>Last 5 Games</summary>
-<div id="last5" class="stats-grid"></div>
-</details>
-
-<details class="sub-accordion">
-<summary>Last 10 Games</summary>
-<div id="last10" class="stats-grid"></div>
-</details>
-
-<details class="sub-accordion">
-<summary>Available Game Averages</summary>
-<div id="season" class="stats-grid"></div>
-</details>
-
-<details class="sub-accordion">
-<summary>Performance Consistency</summary>
-<div id="consistencyWindowToggles" class="row">
-<button type="button" class="secondary toggle-btn" data-window="5" onclick="toggleConsistencyWindow(5)">Last 5 Games</button>
-<button type="button" class="secondary toggle-btn active" data-window="10" onclick="toggleConsistencyWindow(10)">Last 10 Games</button>
-<button type="button" class="secondary toggle-btn" data-window="all" onclick="toggleConsistencyWindow('all')">All Games</button>
+<div class="sub-body">
+<div id="last5" class="grid"></div>
 </div>
-<p id="consistencyMeta" class="note"></p>
-<div id="consistency" class="stats-grid"></div>
 </details>
 
-<details class="sub-accordion">
+<details class="sub-panel">
+<summary>Last 10 Games</summary>
+<div class="sub-body">
+<div id="last10" class="grid"></div>
+</div>
+</details>
+
+<details class="sub-panel">
+<summary>Available Game Averages</summary>
+<div class="sub-body">
+<div id="season" class="grid"></div>
+</div>
+</details>
+
+<details class="sub-panel" open>
+<summary>Performance Consistency</summary>
+<div class="sub-body">
+<p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
+
+<div id="consistencyWindowToggles" class="toggle-group" role="group" aria-label="Consistency game window">
+<button type="button" class="toggle-btn" aria-pressed="false" data-window="all" onclick="toggleConsistencyWindow('all')">All Games</button>
+<button type="button" class="toggle-btn active" aria-pressed="true" data-window="10" onclick="toggleConsistencyWindow(10)">Last 10 Games</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-window="5" onclick="toggleConsistencyWindow(5)">Last 5 Games</button>
+</div>
+
+<div id="consistencyMeta" class="note" style="margin-top:8px"></div>
+<div id="consistency" class="grid"></div>
+</div>
+</details>
+
+<details class="sub-panel">
 <summary>Recent Trends</summary>
-<div id="trends" class="stats-grid"></div>
+<div class="sub-body">
+<div id="trends" class="grid"></div>
+</div>
 </details>
 
-<details class="sub-accordion">
+<details class="sub-panel">
 <summary>Recent Game Log</summary>
+<div class="sub-body">
 <div id="games"></div>
+</div>
 </details>
+</div>
 </details>
 
-<details class="accordion">
+<details class="panel">
 <summary>Player vs. Opponent Matchup Analysis</summary>
-<div class="subpanel">
-<div class="field-group">
+<div class="panel-body">
+<p class="note">Interactive sample matchup comparison — fictional sample figures.</p>
+
+<div class="two-col">
+<div class="matchup-box">
+<h3>Matchup Selection</h3>
+
 <label for="matchupPlayer">Player</label>
 <select id="matchupPlayer" onchange="updateMatchup()">
 <option value="player1">Sample Player</option>
 <option value="player2">Sample Player 2</option>
 </select>
-</div>
-<div class="field-group">
+
 <label for="matchupOpponent">Opponent</label>
 <select id="matchupOpponent" onchange="updateMatchup()"></select>
 </div>
-<div id="matchupResults" class="subpanel"></div>
+
+<div id="matchupResults" class="matchup-box"></div>
+</div>
+
+<p class="note">Displayed matchup stats are illustrative sample data.</p>
 </div>
 </details>
 
-<details class="accordion">
+<details class="panel">
 <summary>Player vs. Player Comparison</summary>
-<div class="subpanel">
-<div class="field-group">
+<div class="panel-body">
+<p class="note">Compare two players side by side (uses loaded player stats when available, or sample baselines).</p>
+
+<div class="two-col">
+<div class="matchup-box">
+<h3>Select Players</h3>
+
 <label for="pvpPlayerA">Player A</label>
 <select id="pvpPlayerA" onchange="updatePlayerVsPlayer()">
-<option value="player1">Tyrese Maxey (Sample)</option>
+<option value="loaded">Loaded Player (Analysis)</option>
+<option value="player1" selected>Tyrese Maxey (Sample)</option>
 <option value="player2">Joel Embiid (Sample)</option>
 <option value="player3">Jalen Brunson (Sample)</option>
-<option value="loaded">Loaded Player (Live Avg)</option>
 </select>
-</div>
-<div class="field-group">
+
 <label for="pvpPlayerB">Player B</label>
 <select id="pvpPlayerB" onchange="updatePlayerVsPlayer()">
-<option value="player2">Joel Embiid (Sample)</option>
+<option value="loaded">Loaded Player (Analysis)</option>
 <option value="player1">Tyrese Maxey (Sample)</option>
+<option value="player2" selected>Joel Embiid (Sample)</option>
 <option value="player3">Jalen Brunson (Sample)</option>
-<option value="loaded">Loaded Player (Live Avg)</option>
 </select>
 </div>
-<div id="pvpResults" class="subpanel"></div>
+
+<div id="pvpResults" class="matchup-box"></div>
+</div>
 </div>
 </details>
 
-<details class="accordion" open>
+<details class="panel">
 <summary>Over / Under Points Likelihood</summary>
-<p class="note">Estimates Over / Under likelihood using hit rates, defense/pace, head-to-head splits, recent form, and live injury/schedule context.</p>
+<div class="panel-body">
+<p class="note">Estimates how likely a player is to finish Over or Under a points threshold using past game hit rates and average/SD distribution.</p>
 
-<div class="subpanel">
-<h3>Points Line &amp; Sample</h3>
+<div class="two-col">
+<div class="matchup-box">
+<h3>Points Line & Sample</h3>
 
-<div class="field-group">
 <label for="ouLine">Points Threshold (Line)</label>
-<input id="ouLine" type="number" step="0.5" min="0" value="24.5" oninput="updateOverUnder()" onchange="updateOverUnder()" />
-</div>
+<input id="ouLine" type="number" step="0.5" min="0" value="24.5" oninput="updateOverUnder()">
 
-<div class="field-group">
 <label for="ouSample">Game Sample</label>
 <select id="ouSample" onchange="updateOverUnder()">
-<option value="5">Last 5 Games</option>
-<option value="10">Last 10 Games</option>
 <option value="all" selected>All Available Games</option>
+<option value="10">Last 10 Games</option>
+<option value="5">Last 5 Games</option>
 </select>
-</div>
 
-<div class="field-group">
 <label for="ouOpponent">Opponent Matchup</label>
 <select id="ouOpponent" onchange="updateOverUnder()"></select>
+
+<label for="ouAdj">Matchup / Pace Adjustment (+/- pts)</label>
+<input id="ouAdj" type="number" step="0.5" value="0" oninput="updateOverUnder()">
 </div>
 
-<label class="checkbox-row">
-<input id="ouCustomShiftToggle" type="checkbox" onchange="toggleCustomShiftInput()" />
-<span>Add custom shift (+/- pts)</span>
-</label>
-
-<div id="ouCustomShiftWrap" class="field-group" hidden>
-<label for="ouAdj">Custom Shift (+/- pts)</label>
-<input id="ouAdj" type="number" step="0.5" value="0" oninput="updateOverUnder()" onchange="updateOverUnder()" />
+<div id="ouResults" class="matchup-box"></div>
 </div>
-
-<div id="ouResults" class="subpanel"></div>
 </div>
 </details>
 
-<details class="accordion" open>
+<details class="panel">
 <summary>Future Predictions</summary>
+<div class="panel-body">
 <p class="note">Estimate upcoming performance using recent averages, trend momentum, and a manual adjustment.</p>
 
-<div class="subpanel">
+<div class="two-col">
+<div class="matchup-box">
 <h3>Prediction Inputs</h3>
 
-<div class="field-group">
 <label for="predSource">Stat Source</label>
 <select id="predSource" onchange="updatePrediction()">
-<option value="custom">Custom / Sample Baseline</option>
-<option value="loaded">Loaded Player Average</option>
+<option value="loaded">Loaded Player (Last 5 / Season Avg)</option>
+<option value="custom" selected>Custom / Sample Baseline</option>
 </select>
-</div>
 
-<div class="field-group">
 <label for="predStat">Stat Category</label>
 <select id="predStat" onchange="updatePrediction()">
-<option value="pts">Points</option>
+<option value="pts" selected>Points</option>
 <option value="reb">Rebounds</option>
 <option value="ast">Assists</option>
 <option value="fg3m">3-Pointers</option>
+<option value="fg3a">3-Point Attempts</option>
+<option value="min">Minutes</option>
 </select>
-</div>
 
-<div class="field-group">
 <label for="predBase">Baseline Average</label>
-<input id="predBase" type="number" step="0.5" value="25.8" oninput="updatePrediction()" onchange="updatePrediction()" />
-</div>
+<input id="predBase" type="number" step="0.1" value="25.8" oninput="updatePrediction()">
 
-<div class="field-group">
 <label for="predAdj">Matchup / Pace Adjustment (+/-)</label>
-<input id="predAdj" type="number" step="0.5" value="0" oninput="updatePrediction()" onchange="updatePrediction()" />
+<input id="predAdj" type="number" step="0.5" value="0" oninput="updatePrediction()">
 </div>
 
-<div id="predResults" class="subpanel"></div>
+<div id="predResults" class="matchup-box"></div>
 </div>
 </details>
 
-<details class="accordion" open>
+<details class="panel">
 <summary>SportsIQ Injury Center</summary>
+<div class="panel-body">
 <p class="note">View live NBA player availability and injury reports.</p>
-<div class="row">
-<button type="button" onclick="loadLiveTeamFactors()">Open Live Injury Center</button>
+<a href="/injury-center.html" style="display:inline-block;background:#69b6ff;color:#071525;font-weight:700;padding:12px 16px;border-radius:8px;text-decoration:none;margin-top:6px">Open Live Injury Center</a>
 </div>
-<div id="injuryCenterStatus" class="note">Live injury data syncs automatically when available.</div>
 </details>
 
-<details class="accordion">
+<details class="panel">
 <summary>Glossary</summary>
-<ul class="glossary-list">
-<li><strong>SD (Standard Deviation):</strong> Measures how much a player's stat fluctuates around their average across games.</li>
-<li><strong>Def / Pace Factor:</strong> Multipliers reflecting opponent defensive toughness and game tempo relative to league average (1.00).</li>
-<li><strong>Hit Rate:</strong> Percentage of games in the selected sample where points went Over, Under, or pushed against the line.</li>
-</ul>
+<div class="panel-body">
+<p class="note">Quick definitions for the stats and metrics used across SportsIQ.</p>
+
+<div class="glossary-list">
+<div class="glossary-item">
+<strong>SD (Standard Deviation)</strong>
+<p class="note">Measures how much a player's game-by-game numbers typically swing around their average. Lower SD means steadier, more predictable games.</p>
+</div>
+
+<div class="glossary-item">
+<strong>Avg (Average)</strong>
+<p class="note">The mean stat per game across the player's available analyzed games (Points, Rebounds, Assists, 3-Pointers, Minutes, etc.).</p>
+</div>
+
+<div class="glossary-item">
+<strong>Min – Max & Range</strong>
+<p class="note">Min and Max are the lowest and highest single-game totals in the sample. Range is Max minus Min (the full spread from worst to best game).</p>
+</div>
+
+<div class="glossary-item">
+<strong>Last 5 / Last 10 Games</strong>
+<p class="note">Per-game averages over the player's most recent 5 or 10 games to capture short-term form.</p>
+</div>
+
+<div class="glossary-item">
+<strong>Recent Trend</strong>
+<p class="note">Compares recent scoring/rebounding/assist momentum against the broader sample. Positive values show upward momentum; negative values show a dip.</p>
+</div>
+
+<div class="glossary-item">
+<strong>Baseline & Adjustment</strong>
+<p class="note">In Future Predictions, Baseline is your starting per-game average and Adjustment (+/-) lets you factor in opponent defense, game pace, or rest.</p>
+</div>
+</div>
+</div>
 </details>
 
-<details class="accordion">
-<summary>API Status &amp; Quick Test Links</summary>
-<div class="row">
-<button type="button" class="secondary" onclick="checkHealth()">Check /api/health</button>
-<button type="button" class="secondary" onclick="loadLiveTeamFactors()">Refresh Live Team &amp; Injury Data</button>
+<details class="panel">
+<summary>API Status & Quick Test Links</summary>
+<div class="panel-body">
+<h3>API Status</h3>
+<button type="button" onclick="checkHealth()">Check SportsIQ Server</button>
+<pre id="healthResult">Not checked yet.</pre>
+
+<h3>Quick Test Links</h3>
+<p class="note">Tap any route below to test live responses directly:</p>
+<ul>
+<li><a href="/injury-center.html" style="color:#69b6ff">Open Injury Center Page</a></li>
+<li><a href="/api/health" target="_blank" style="color:#69b6ff">Test /api/health</a></li>
+<li><a href="/api/injuries/nba" target="_blank" style="color:#69b6ff">Test /api/injuries/nba (Statyx)</a></li>
+<li><a href="/api/bigballs-player-search?name=Maxey" target="_blank" style="color:#69b6ff">Test Player Search (Maxey)</a></li>
+<li><a href="/api/team-search?name=Lakers" target="_blank" style="color:#69b6ff">Test Team Search (Lakers)</a></li>
+</ul>
 </div>
-<div id="healthResult"></div>
 </details>
-</div>
+
+</main>
 
 <script>
 const stats = {
@@ -631,7 +580,6 @@ let latestAnalysisData = null;
 let currentGamesList = null;
 let currentSeasonAvg = null;
 let selectedConsistencyWindows = new Set([10]);
-let liveInjuriesList = [];
 
 const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, fg3m:3.2, fg3a:7.8, min:35.4, stl:1.4, blk:0.8, tov:2.4 };
 const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, fg3m:2.9, fg3a:7.4, min:34.8, stl:1.3, blk:0.7, tov:2.6 };
@@ -749,117 +697,11 @@ splitDelta
 };
 }
 
-function toggleCustomShiftInput(){
-const toggle = document.getElementById("ouCustomShiftToggle");
-const wrap = document.getElementById("ouCustomShiftWrap");
-if(!toggle || !wrap) return;
-wrap.hidden = !toggle.checked;
-updateOverUnder();
-}
-
-function parseGameDateMs(game){
-const raw = game?.date || game?.game_date || game?.dateEvent || "";
-if(!raw) return NaN;
-const ms = Date.parse(raw);
-return Number.isFinite(ms) ? ms : NaN;
-}
-
-function getScheduleContextAdjustment(games, baseMean){
-if(!Array.isArray(games) || games.length < 2 || !Number.isFinite(baseMean)) {
-return { delta: 0, note: "" };
-}
-const d0 = parseGameDateMs(games[0]);
-const d1 = parseGameDateMs(games[1]);
-if(!Number.isFinite(d0) || !Number.isFinite(d1)) {
-return { delta: 0, note: "" };
-}
-const daysDiff = Math.round((d0 - d1) / (1000 * 60 * 60 * 24));
-if(daysDiff === 1){
-const b2bDelta = Number((-baseMean * 0.03).toFixed(2));
-return { delta: b2bDelta, note: "B2B rest cue (" + b2bDelta + " pts)" };
-}
-if(daysDiff >= 3){
-const restDelta = Number((baseMean * 0.015).toFixed(2));
-return { delta: restDelta, note: "Extra rest cue (+" + restDelta.toFixed(2) + " pts)" };
-}
-return { delta: 0, note: "" };
-}
-
-function getFormMomentumAdjustment(games, baseMean){
-if(!Array.isArray(games) || games.length < 4 || !Number.isFinite(baseMean)) {
-return { delta: 0, note: "" };
-}
-const recentPts = games.slice(0, 3).map(g => getGameStatValue(g, "pts")).filter(Number.isFinite);
-if(recentPts.length < 2) return { delta: 0, note: "" };
-const recentAvg = calcMean(recentPts);
-const rawDelta = (recentAvg - baseMean) * 0.20;
-const clamped = Math.max(-3.0, Math.min(3.0, rawDelta));
-const rounded = Number(clamped.toFixed(2));
-const sign = rounded >= 0 ? "+" : "";
-return {
-delta: rounded,
-note: "Recent form (" + sign + rounded.toFixed(1) + " pts)"
-};
-}
-
-function getInjuryContextAdjustment(oppKey, baseMean){
-if(!Array.isArray(liveInjuriesList) || !liveInjuriesList.length || !Number.isFinite(baseMean)) {
-return { delta: 0, note: "" };
-}
-const targetOpp = normalizeTeamCode(oppKey);
-const playerTeam = normalizeTeamCode(
-latestAnalysisData?.team_abbreviation ||
-latestAnalysisData?.team?.abbreviation ||
-latestAnalysisData?.team_name ||
-""
-);
-
-let oppOutCount = 0;
-let teamOutCount = 0;
-
-liveInjuriesList.forEach(item => {
-const status = String(item?.status || item?.injury_status || item?.designation || "").toLowerCase();
-const isOut = status.includes("out") || status.includes("doubtful");
-if(!isOut) return;
-
-const teamCode = normalizeTeamCode(
-item?.team_abbreviation || item?.team?.abbreviation || item?.team || item?.team_name || ""
-);
-if(!teamCode) return;
-
-if(targetOpp && targetOpp !== "neutral" && teamCode.includes(targetOpp)){
-oppOutCount++;
-}
-if(playerTeam && (teamCode === playerTeam || playerTeam.includes(teamCode))){
-teamOutCount++;
-}
-});
-
-let delta = 0;
-const notes = [];
-
-if(oppOutCount > 0){
-const oppBoost = Math.min(2.0, Number((oppOutCount * 0.5).toFixed(2)));
-delta += oppBoost;
-notes.push("Opp injuries: +" + oppBoost.toFixed(1) + " (" + oppOutCount + " out/doubtful)");
-}
-if(teamOutCount > 0){
-const usageBoost = Math.min(2.0, Number((teamOutCount * 0.6).toFixed(2)));
-delta += usageBoost;
-notes.push("Team injuries: +" + usageBoost.toFixed(1) + " (" + teamOutCount + " out/doubtful)");
-}
-
-return {
-delta: Number(delta.toFixed(2)),
-note: notes.join(" • ")
-};
-}
-
-function getAutoMatchupAdjustment(baseAvg, oppDefFactor = 1, paceFactor = 1, splitDelta = 0, extraAutoDelta = 0){
-if(!Number.isFinite(baseAvg)) return Number(extraAutoDelta.toFixed(2)) || 0;
+function getMatchupPointsAdjustment(baseAvg, oppDefFactor = 1, paceFactor = 1, manualAdj = 0, splitDelta = 0){
+if(!Number.isFinite(baseAvg)) return manualAdj;
 const combinedFactor = oppDefFactor * paceFactor;
 const autoDelta = baseAvg * (combinedFactor - 1);
-return Number((autoDelta + splitDelta + extraAutoDelta).toFixed(2));
+return Number((autoDelta + splitDelta + manualAdj).toFixed(2));
 }
 
 function populateOpponentSelect(){
@@ -886,16 +728,14 @@ function updateOverUnder(){
 const lineEl = document.getElementById("ouLine");
 const sampleEl = document.getElementById("ouSample");
 const oppEl = document.getElementById("ouOpponent");
-const customToggleEl = document.getElementById("ouCustomShiftToggle");
 const adjEl = document.getElementById("ouAdj");
 const box = document.getElementById("ouResults");
-if(!lineEl || !sampleEl || !box) return;
+if(!lineEl || !sampleEl || !adjEl || !box) return;
 
 const line = Number(lineEl.value);
 const sampleMode = sampleEl.value;
 const oppKey = oppEl?.value || "neutral";
-const customEnabled = Boolean(customToggleEl?.checked);
-const customShift = customEnabled ? (Number(adjEl?.value) || 0) : 0;
+const manualAdj = Number(adjEl.value) || 0;
 
 if(!Number.isFinite(line) || line < 0){
 box.textContent = "Enter a valid points line (0 or higher).";
@@ -934,17 +774,10 @@ const baseMean = calcMean(ptsVals);
 const opp = ouOpponentFactors[oppKey] || ouOpponentFactors.neutral;
 const oppDefFactor = Number(opp.defFactor) || 1;
 const paceFactor = Number(opp.paceFactor) || 1;
-
 const splitInfo = getOpponentSplitStats(sourceGames, oppKey, baseMean);
 const splitDelta = splitInfo ? splitInfo.splitDelta : 0;
-const formInfo = getFormMomentumAdjustment(games, baseMean);
-const schedInfo = getScheduleContextAdjustment(games, baseMean);
-const injInfo = getInjuryContextAdjustment(oppKey, baseMean);
-
-const extraAutoDelta = Number((formInfo.delta + schedInfo.delta + injInfo.delta).toFixed(2));
-const autoShift = getAutoMatchupAdjustment(baseMean, oppDefFactor, paceFactor, splitDelta, extraAutoDelta);
-const totalShift = Number((autoShift + customShift).toFixed(2));
-const adjMean = Math.max(0, baseMean + totalShift);
+const totalAdj = getMatchupPointsAdjustment(baseMean, oppDefFactor, paceFactor, manualAdj, splitDelta);
+const adjMean = Math.max(0, baseMean + totalAdj);
 
 const sdRaw = calcSD(ptsVals);
 const sd = sdRaw && sdRaw > 0.5 ? sdRaw : 5.5;
@@ -953,40 +786,27 @@ const modelUnderPct = (normalCDF(z) * 100).toFixed(1);
 const modelOverPct = (100 - Number(modelUnderPct)).toFixed(1);
 
 const subjectName = latestAnalysisData?.playerName || "Sample Player";
-const totalSign = totalShift >= 0 ? "+" : "";
-const autoSign = autoShift >= 0 ? "+" : "";
-const customSign = customShift >= 0 ? "+" : "";
-
-const detailParts = [
-"Def/Pace (" + oppDefFactor.toFixed(2) + "x / " + paceFactor.toFixed(2) + "x)",
-formInfo.note,
-schedInfo.note,
-injInfo.note,
-splitInfo ? "vs. " + oppKey.toUpperCase() + " (" + splitInfo.gamesCount + "g): " + splitInfo.h2hAvg.toFixed(1) + " PPG" : ""
-].filter(Boolean);
+const shiftSign = totalAdj >= 0 ? "+" : "";
+const splitNote = splitInfo
+? " • vs. "+escapeHTML(oppKey.toUpperCase())+" ("+splitInfo.gamesCount+"g): "+splitInfo.h2hAvg.toFixed(1)+" PPG avg (25% weight)"
+: "";
 
 box.innerHTML =
 "<h3>"+escapeHTML(subjectName)+" vs. "+escapeHTML(opp.name)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
 "<p><strong>Sample Hit Rate ("+total+" games):</strong> Over "+hitOverPct+"% ("+overCount+") • Under "+hitUnderPct+"% ("+underCount+")"+(pushCount ? " • Push "+hitPushPct+"% ("+pushCount+")" : "")+"</p>"+
-"<p><strong>Matchup-Adjusted Avg:</strong> "+adjMean.toFixed(1)+" PTS (Base "+baseMean.toFixed(1)+", Total Shift "+totalSign+totalShift.toFixed(1)+" • Auto "+autoSign+autoShift.toFixed(1)+(customEnabled ? ", Custom "+customSign+customShift.toFixed(1) : "")+")</p>"+
+"<p><strong>Matchup-Adjusted Avg:</strong> "+adjMean.toFixed(1)+" PTS (Base "+baseMean.toFixed(1)+", Shift "+shiftSign+totalAdj.toFixed(1)+")</p>"+
 "<p><strong>Model Likelihood (SD "+sd.toFixed(1)+"):</strong> "+
 '<span class="delta-up">Over '+modelOverPct+'%</span> • '+
 '<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
-'<p class="note">Auto context: '+escapeHTML(detailParts.join(" • ") || "Neutral baseline")+'.</p>';
+'<p class="note">Combines hit rate, team defense/pace ('+oppDefFactor.toFixed(2)+'x / '+paceFactor.toFixed(2)+'x), manual adjustment, and normal-curve probability'+splitNote+'.</p>';
 }
 
 async function loadLiveTeamFactors(){
-const statusEl = document.getElementById("injuryCenterStatus");
 try{
-const [factorsRes, injuriesRes] = await Promise.allSettled([
-getJSON("/api/nba/team-factors"),
-getJSON("/api/injuries/nba")
-]);
-
+const data = await getJSON("/api/nba/team-factors");
+const incoming = data?.factors || data?.data || {};
 let changed = false;
 
-if(factorsRes.status === "fulfilled"){
-const incoming = factorsRes.value?.factors || factorsRes.value?.data || {};
 Object.entries(incoming).forEach(([rawKey, val])=>{
 const key = normalizeTeamCode(rawKey);
 if(!ouOpponentFactors[key] || !val) return;
@@ -996,32 +816,13 @@ if(Number.isFinite(Number(val.defense))) ouOpponentFactors[key].defense = Number
 if(Number.isFinite(Number(val.rebounding))) ouOpponentFactors[key].rebounding = Number(val.rebounding);
 changed = true;
 });
-}
-
-if(injuriesRes.status === "fulfilled"){
-const injData = injuriesRes.value;
-const list = Array.isArray(injData)
-? injData
-: (injData?.injuries || injData?.data || injData?.results || []);
-if(Array.isArray(list)){
-liveInjuriesList = list;
-changed = true;
-if(statusEl){
-statusEl.textContent = "Loaded " + list.length + " live NBA injury records.";
-}
-}
-}else if(statusEl){
-statusEl.textContent = "Using built-in matchup defaults (live injury endpoint unavailable).";
-}
 
 if(changed){
 updateMatchup();
 updateOverUnder();
 }
 }catch{
-if(statusEl){
-statusEl.textContent = "Using built-in matchup defaults.";
-}
+// Keep built-in ouOpponentFactors seamlessly when route is unavailable
 }
 }
 
@@ -1312,15 +1113,14 @@ result.textContent = "Player search failed: "+error.message;
 
 async function loadAnalysis(player){
 const section = document.getElementById("analysisSection");
-if(section) section.open = true;
+section.open = true;
 
-const infoEl = document.getElementById("playerInfo");
-if(infoEl) infoEl.textContent = "Loading analysis for "+player.name+"...";
+document.getElementById("playerInfo").textContent =
+"Loading analysis for "+player.name+"...";
 
 ["last5","last10","season","trends","games"]
 .forEach(id=>{
-const el = document.getElementById(id);
-if(el) el.innerHTML = "";
+document.getElementById(id).innerHTML = "";
 });
 
 try{
@@ -1332,13 +1132,11 @@ latestAnalysisData = Object.assign({}, data, { playerName: player.name });
 updatePlayerVsPlayer();
 updatePrediction();
 
-if(infoEl){
-infoEl.innerHTML =
+document.getElementById("playerInfo").innerHTML =
 "<h3>"+escapeHTML(player.name)+"</h3>"+
 "<p>"+escapeHTML(player.team_name || "")+
 (player.league_name ? " | "+escapeHTML(player.league_name) : "")+"</p>"+
 "<p>Games analyzed: "+escapeHTML(data.gamesAnalyzed ?? "-")+"</p>";
-}
 
 const logs = await getJSON(
 "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
@@ -1367,9 +1165,9 @@ renderGames(gamesList);
 updateOverUnder();
 
 }catch(error){
-if(infoEl) infoEl.textContent = "Analysis error: "+error.message;
-const gamesEl = document.getElementById("games");
-if(gamesEl) gamesEl.textContent = "";
+document.getElementById("playerInfo").textContent =
+"Analysis error: "+error.message;
+document.getElementById("games").textContent = "";
 }
 }
 
