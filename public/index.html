@@ -41,6 +41,37 @@ button:disabled{opacity:.5}
   grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
   gap:10px
 }
+.two-col{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:12px
+}
+@media(min-width:640px){
+  .two-col{
+    grid-template-columns:1fr 1fr
+  }
+}
+.matchup-box{
+  background:#263b59;
+  padding:15px;
+  border-radius:10px
+}
+.matchup-box label{
+  display:block;
+  margin-top:8px
+}
+.matchup-box select{
+  width:100%;
+  font:inherit;
+  padding:10px;
+  border-radius:8px;
+  border:0;
+  margin:4px 0;
+  background:#f4f7fb;
+  color:#071525
+}
+
+}
 .stat{
   background:#263b59;
   padding:14px;
@@ -147,6 +178,40 @@ Sports statistics, player performance and team matchup analysis.
 </section>
 
 <section>
+<section>
+  <h2>Player vs. Opponent Matchup Analysis</h2>
+  <p class="note">Interactive sample matchup comparison — fictional sample figures.</p>
+
+  <div class="two-col">
+    <div class="matchup-box">
+      <h3>Matchup Selection</h3>
+
+      <label for="matchupPlayer">Player</label>
+      <select id="matchupPlayer" onchange="updateMatchup()">
+        <option value="player1">Sample Player</option>
+        <option value="player2">Sample Player 2</option>
+      </select>
+
+      <label for="matchupOpponent">Opponent</label>
+      <select id="matchupOpponent" onchange="updateMatchup()">
+        <option value="celtics">Boston Celtics</option>
+        <option value="knicks">New York Knicks</option>
+        <option value="bucks">Milwaukee Bucks</option>
+        <option value="magic">Orlando Magic</option>
+      </select>
+    </div>
+
+    <div id="matchupResults" class="matchup-box"></div>
+  </div>
+
+  <p class="note">Displayed matchup stats are illustrative sample data.</p>
+</section>
+
+<section>
+<h2>API Status</h2>
+<button onclick="checkHealth()">Check SportsIQ Server</button>
+<pre id="healthResult">Not checked yet.</pre>
+</section>
 <h2>API Status</h2>
 <button onclick="checkHealth()">Check SportsIQ Server</button>
 <pre id="healthResult">Not checked yet.</pre>
@@ -428,6 +493,61 @@ function checkHealth(){
     .then(data=>result.textContent=JSON.stringify(data,null,2))
     .catch(error=>result.textContent=error.message);
 }
+
+function updateMatchup(){
+  const playerKey=document.getElementById("matchupPlayer").value;
+  const opponentKey=document.getElementById("matchupOpponent").value;
+
+  const players={
+    player1:{
+      name:"Sample Player",
+      points:26.4,
+      rebounds:10.1,
+      assists:5.2,
+      home:28.1,
+      away:24.7
+    },
+    player2:{
+      name:"Sample Player 2",
+      points:21.3,
+      rebounds:7.8,
+      assists:6.1,
+      home:22.8,
+      away:19.8
+    }
+  };
+
+  const opponents={
+    celtics:{name:"Boston Celtics",defense:8,rebounding:7},
+    knicks:{name:"New York Knicks",defense:7,rebounding:9},
+    bucks:{name:"Milwaukee Bucks",defense:6,rebounding:8},
+    magic:{name:"Orlando Magic",defense:9,rebounding:8}
+  };
+
+  const p=players[playerKey];
+  const o=opponents[opponentKey];
+
+  document.getElementById("matchupResults").innerHTML=`
+    <h3>${escapeHTML(p.name)} vs. ${escapeHTML(o.name)}</h3>
+
+    <h4>Historical Performance</h4>
+    <p>Points: ${p.points}</p>
+    <p>Rebounds: ${p.rebounds}</p>
+    <p>Assists: ${p.assists}</p>
+
+    <h4>Home vs. Away</h4>
+    <p>Home points: ${p.home}</p>
+    <p>Away points: ${p.away}</p>
+    <p>Difference: ${(p.home - p.away).toFixed(1)}</p>
+
+    <h4>Opponent Profile</h4>
+    <p>Defensive rating: ${o.defense}/10</p>
+    <p>Rebounding rating: ${o.rebounding}/10</p>
+  `;
+}
+
+updateMatchup();
 </script>
+
 </body>
 </html>
