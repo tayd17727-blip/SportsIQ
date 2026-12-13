@@ -829,6 +829,22 @@ publicFetchCache.set(url, json);
 return json;
 }
 
+function flattenEspnAthletes(rawAthletes = []){
+const flat = [];
+for(const entry of rawAthletes){
+if(!entry || typeof entry !== "object") continue;
+if(Array.isArray(entry.items)){
+for(const item of entry.items){
+if(item && typeof item === "object") flat.push(item);
+}
+}
+if(entry.displayName || entry.fullName || entry.strPlayer || entry.name){
+flat.push(entry);
+}
+}
+return flat;
+}
+
 function inferPlayerSport(player){
 if(!player || typeof player !== "object") return null;
 const explicit = normalizeText(player.sport || player.league || player.league_name || "");
@@ -1043,10 +1059,12 @@ league_name: "MLB"
 }
 
 const data = await fetchPublicCached(`${src.espnBase}/teams/${encodeURIComponent(teamId)}?enable=roster`);
-const athletes = data?.team?.athletes || [];
-return athletes.map(a => ({
+const athletes = flattenEspnAthletes(data?.team?.athletes || []);
+return athletes
+.filter(a => a && (a.displayName || a.fullName || a.name))
+.map(a => ({
 id: String(a.id || ""),
-name: a.displayName || a.fullName || "Player",
+name: a.displayName || a.fullName || a.name || "Player",
 position: a.position?.abbreviation || a.position?.name || "Player",
 team_name: data?.team?.displayName || "",
 team_id: String(teamId),
@@ -1133,18 +1151,21 @@ async function searchPublicPlayers(sportKey, query){
 const q = normalizeText(query);
 if(!q) return [];
 const teams = await fetchPublicEspnTeams(sportKey, "");
-const matches = [];
+const exactOrPrefix = [];
+const substringMatches = [];
 const seen = new Set();
 
-for(const team of teams.slice(0, 16)){
+for(const team of teams.slice(0, 32)){
 try{
 const roster = await fetchPublicRoster(sportKey, team.idTeam);
 for(const p of roster){
-if(normalizeText(p.name).includes(q) || normalizeText(p.position).includes(q)){
-const key = `${p.id}|${normalizeText(p.name)}`;
+const pNameNorm = normalizeText(p.name);
+const pPosNorm = normalizeText(p.position);
+if(pNameNorm.includes(q) || pPosNorm.includes(q)){
+const key = `${p.id}|${pNameNorm}`;
 if(!seen.has(key)){
 seen.add(key);
-matches.push({
+const item = {
 id: p.id,
 name: p.name,
 position: p.position,
@@ -1152,17 +1173,20 @@ team_name: p.team_name || team.strTeam,
 team_id: team.idTeam,
 league_name: sportConfigs[sportKey]?.label || sportKey.toUpperCase(),
 sport: sportKey
-});
+};
+if(pNameNorm === q || pNameNorm.startsWith(q) || pNameNorm.split(/\s+/).some(part => part.startsWith(q))){
+exactOrPrefix.push(item);
+}else{
+substringMatches.push(item);
 }
 }
 }
-if(matches.length >= 12) break;
 }catch{
 // Skip team error during search
 }
 }
 
-return matches.slice(0, 12);
+return [...exactOrPrefix, ...substringMatches].slice(0, 25);
 }
 
 function calcMean(vals){
@@ -2162,7 +2186,7 @@ data = null;
 }
 
 if(type==="players"){
-let roster = (data?.player || []).filter(p => matchesActiveSport(p, activeSport));
+let roster = flattenEspnAthletes(data?.player || data?.athletes || []).filter(p => matchesActiveSport(p, activeSport));
 if(!roster.length){
 roster = await fetchPublicRoster(activeSport, teamId);
 }
@@ -2172,8 +2196,8 @@ return;
 }
 box.innerHTML = "";
 roster.forEach(p=>{
-const playerName = p.strPlayer || p.name || "Player";
-const pos = p.strPosition || p.position || "Player";
+const playerName = p.strPlayer || p.displayName || p.fullName || p.name || "Player";
+const pos = p.strPosition || p.position?.abbreviation || p.position || "Player";
 const btn = document.createElement("button");
 btn.type = "button";
 btn.className = "roster-btn";
@@ -2252,12 +2276,10 @@ apiPlayers = [];
 }
 
 let pubPlayers = [];
-if(!apiPlayers.length){
 try{
 pubPlayers = await searchPublicPlayers(activeSport, q);
 }catch{
 pubPlayers = [];
-}
 }
 
 const localMatches = getSportLocalPlayers(q);
