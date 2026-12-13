@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SportsIQ — Matchups &amp; Props</title>
+<title>SportsIQ — Matchups, Over/Under &amp; Predictions</title>
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,sans-serif;margin:0;background:#101827;color:#f4f7fb}
@@ -34,7 +34,7 @@
   </section>
 
   <section>
-    <h2>Over/Under Points Likelihood</h2>
+    <h2>Over/Under Likelihood</h2>
     <label>Stat Column:
       <select id="statIndex"></select>
     </label>
@@ -174,7 +174,7 @@
   }
 
   document.getElementById("contextBanner").innerHTML = player
-    ? `Sport: <strong>${SPORT_META[sport]?.label || sport.toUpperCase()}</strong> • Player: <strong>${player.name}</strong> (${player.team_name}) • Loaded Games: <strong>${games.length}</strong>`
+    ? `Sport: <strong>${SPORT_META[sport]?.label || sport.toUpperCase()}</strong> • Player: <strong>${player.name}</strong> (${player.team_name || ""}) • Loaded Games: <strong>${games.length}</strong>`
     : `Sport: <strong>${SPORT_META[sport]?.label || sport.toUpperCase()}</strong> • No player in session yet. <a href="index.html" style="color:#69b6ff">Select a player on Hub →</a>`;
 
   populateStatSelect();
