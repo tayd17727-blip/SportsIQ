@@ -208,9 +208,6 @@ app.get("/api/bigballs-player-search", async (req, res) => {
 app.get("/api/player/:id/gamelog", async (req, res) => {
   try {
     const playerId = encodeURIComponent(req.params.id);
-app.get("/api/player/:id/gamelog", async (req, res) => {
-  try {
-    const playerId = encodeURIComponent(req.params.id);
     const data = await bigBallsDb(`players/${playerId}/gamelog?limit=20`);
     return res.json(data);
   } catch (error) {
@@ -220,6 +217,43 @@ app.get("/api/player/:id/gamelog", async (req, res) => {
     );
   }
 });
+
+function parseStatNum(val) {
+  if (val === undefined || val === null || val === "") return NaN;
+  if (typeof val === "string" && val.includes(":")) {
+    const [m, s] = val.split(":").map(Number);
+    if (Number.isFinite(m) && Number.isFinite(s)) return m + s / 60;
+  }
+  const n = Number(val);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function extractGameStat(game, key, aliases) {
+  if (!game || typeof game !== "object") return NaN;
+  const candidates = [key, ...(aliases[key] || [])];
+  for (const field of candidates) {
+    if (game[field] !== undefined && game[field] !== null && game[field] !== "") {
+      const parsed = parseStatNum(game[field]);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return NaN;
+}
+
+function avgOf(games, key, aliases, limit) {
+  const slice = limit ? games.slice(0, limit) : games;
+  const nums = slice.map((g) => extractGameStat(g, key, aliases)).filter(Number.isFinite);
+  if (!nums.length) return null;
+  return Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2));
+}
+
+function sdOf(games, key, aliases) {
+  const nums = games.map((g) => extractGameStat(g, key, aliases)).filter(Number.isFinite);
+  if (nums.length < 2) return null;
+  const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
+  const variance = nums.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / nums.length;
+  return Number(Math.sqrt(variance).toFixed(2));
+}
 
 app.get("/api/player/:id/analysis", async (req, res) => {
   try {
@@ -233,78 +267,38 @@ app.get("/api/player/:id/analysis", async (req, res) => {
 
     const statKeys = ["pts", "reb", "ast", "stl", "blk", "fg3m", "fg3a", "min", "turnovers"];
     const aliases = {
-      fg3a: ["fg3a", "tpa", "three_pa", "fg3_a"],
-      min: ["min", "minutes", "mp", "mins"]
+      fg3m: ["fg3m", "tpm", "fg3", "three_pm", "fg3_m"],
+      fg3a: ["fg3a", "tpa", "three_pa", "fg3_a", "three_point_attempts"],
+      min: ["min", "minutes", "mp", "mins", "minutes_played", "minutes_per_game"]
     };
 
-    function getNumericStat(game, stat) {
-      const candidates = [stat, ...(aliases[stat] || [])];
-      for (const key of candidates) {
-        const val = game[key];
-        if (val !== undefined && val !== null && val !== "") {
-          if (typeof val === "string" && val.includes(":")) {
-            const [m, s] = val.split(":").map(Number);
-            if (Number.isFinite(m) && Number.isFinite(s)) return m + s / 60;
-          }
-          const num = Number(val);
-          if (Number.isFinite(num)) return num;
-        }
-      }
-      return 0;
+    const availableGameAverage = {};
+    const last5 = {};
+    const last10 = {};
+    const consistency = {};
+
+    for (const key of statKeys) {
+      availableGameAverage[key] = avgOf(games, key, aliases);
+      last5[key] = avgOf(games, key, aliases, 5);
+      last10[key] = avgOf(games, key, aliases, 10);
+      consistency[key] = sdOf(games, key, aliases);
     }
 
-    function averages(list) {
-      const output = {};
-      statKeys.forEach(stat => {
-        output[stat] = Number(
-          (
-            list.reduce((sum, game) => sum + getNumericStat(game, stat), 0) /
-            list.length
-          ).toFixed(2)
-        );
-      });
-      return output;
-    }
-
-    function consistency(list) {
-      const output = {};
-      statKeys.forEach(stat => {
-        const values = list.map(game => getNumericStat(game, stat));
-        const avg = values.reduce((a, b) => a + b, 0) / values.length;
-        const variance =
-          values.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) /
-          values.length;
-
-        output[stat] = Number(Math.sqrt(variance).toFixed(2));
-      });
-      return output;
-    }
-
-    const last5 = games.slice(0, 5);
-    const last10 = games.slice(0, 10);
-
-    res.json({
-      playerId: req.params.id,
+    return res.json({
       gamesAnalyzed: games.length,
-      last5: averages(last5),
-      last10: averages(last10),
-      availableGameAverage: averages(games),
-      consistency: consistency(games),
-      recentTrend: {
-        points: Number((averages(last5).pts - averages(last10).pts).toFixed(2)),
-        rebounds: Number((averages(last5).reb - averages(last10).reb).toFixed(2)),
-        assists: Number((averages(last5).ast - averages(last10).ast).toFixed(2))
-      },
-      games
+      availableGameAverage,
+      last5,
+      last10,
+      consistency
     });
   } catch (error) {
-    console.error("Player analysis error:", error);
-    res.status(error.status || 500).json(
-      error.payload || { error: error.message || "Unable to analyze player" }
+    console.error("Analysis error:", error);
+    return res.status(error.status || 500).json(
+      error.payload || { error: error.message || "Unable to analyze player game log" }
     );
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`SportsIQ listening on ${PORT}`);
+  console.log(`SportsIQ server listening on port ${PORT}`);
 });
