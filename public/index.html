@@ -761,9 +761,9 @@ return Math.max(0.15, Math.min(1.0, normalizedUsg / 0.25));
 const rawMin = parseMinutesOrNumber(rec.avg_minutes ?? rec.minutes_per_game ?? rec.mpg ?? rec.min);
 const rawPts = Number(rec.ppg ?? rec.points_per_game ?? rec.avg_points);
 const status = String(rec.status || rec.injury_status || "").toLowerCase();
-const statusMult = status.includes("out") ? 1.0 : status.includes("doubtful") ? 0.72 : status.includes("questionable") ? 0.45 : 0.6;
+const statusMult = status.includes("out") ? 1.0 : status.includes("doubtful") ? 0.72 : (status.includes("questionable") || status.includes("day-to-day")) ? 0.45 : 0.6;
 
-let share = 0.55;
+let share = 0.65;
 if(Number.isFinite(rawMin)){
 share = Math.max(0.2, Math.min(1.0, rawMin / 32));
 }
@@ -775,25 +775,28 @@ return Number(Math.max(0.15, Math.min(1.0, share * statusMult)).toFixed(2));
 
 function getAutomaticInjuries(player, oppKey){
 if(!Array.isArray(liveInjuryRecords) || !liveInjuryRecords.length) return [];
-const playerNameLower = String(player?.name || "").toLowerCase();
-const playerTeamLower = String(player?.team_name || "").toLowerCase();
-const oppNameLower = String(ouOpponentFactors[oppKey]?.name || "").toLowerCase();
-const oppShortLower = oppNameLower.split(" ").pop() || "";
+const playerNameLower = String(player?.playerName || player?.name || "").toLowerCase();
+const playerTeamCode = normalizeTeamCode(player?.team_abbreviation || player?.team_name || player?.team?.abbreviation || player?.team?.name || "");
+const oppCode = normalizeTeamCode(oppKey || "");
 
 return liveInjuryRecords
 .filter(rec => {
-const recName = String(rec.player || rec.player_name || rec.name || "").toLowerCase();
+const statusLower = String(rec.status || rec.injury_status || "").toLowerCase();
+if(!statusLower || statusLower === "available" || statusLower === "healthy") return false;
+
+const recName = String(rec.player_name || rec.player || rec.name || "").toLowerCase();
 if(!recName || (playerNameLower && recName === playerNameLower)) return false;
-const recTeam = String(rec.team || rec.team_name || rec.opponent || "").toLowerCase();
-const sameTeam = Boolean(playerTeamLower && recTeam && (recTeam.includes(playerTeamLower) || playerTeamLower.includes(recTeam)));
-const sameOpp = Boolean(oppShortLower && recTeam && recTeam.includes(oppShortLower));
+
+const recTeamCode = normalizeTeamCode(rec.team_abbreviation || rec.team || rec.team_name || rec.opponent || "");
+const sameTeam = Boolean(playerTeamCode && recTeamCode && recTeamCode === playerTeamCode);
+const sameOpp = Boolean(oppCode && oppCode !== "neutral" && recTeamCode && recTeamCode === oppCode);
 return sameTeam || sameOpp;
 })
 .slice(0, 6)
 .map(rec => {
-const name = rec.player || rec.player_name || rec.name || "Injured Player";
-const recTeam = String(rec.team || rec.team_name || rec.opponent || "").toLowerCase();
-const isOpp = Boolean(oppShortLower && recTeam.includes(oppShortLower));
+const name = rec.player_name || rec.player || rec.name || "Injured Player";
+const recTeamCode = normalizeTeamCode(rec.team_abbreviation || rec.team || rec.team_name || rec.opponent || "");
+const isOpp = Boolean(oppCode && oppCode !== "neutral" && recTeamCode === oppCode && recTeamCode !== playerTeamCode);
 const usageShare = estimateTeammateUsageShare(rec);
 return {
 name: name + (rec.status ? " (" + rec.status + ")" : ""),
