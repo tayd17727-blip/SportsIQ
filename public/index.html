@@ -1,535 +1,3 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SportsIQ</title>
-
-<style>
-*{box-sizing:border-box}
-body{
-font-family:system-ui,sans-serif;
-margin:0;
-background:#101827;
-color:#f4f7fb
-}
-main{max-width:900px;margin:auto;padding:20px}
-section{
-background:#1b2940;
-padding:18px;
-border-radius:14px;
-margin:14px 0
-}
-details.panel{
-background:#1b2940;
-border-radius:14px;
-margin:14px 0;
-overflow:hidden
-}
-details.panel > summary{
-list-style:none;
-cursor:pointer;
-padding:16px 18px;
-font-size:1.25rem;
-font-weight:700;
-display:flex;
-align-items:center;
-justify-content:space-between;
-gap:12px;
-user-select:none
-}
-details.panel > summary::-webkit-details-marker{display:none}
-details.panel > summary::after{
-content:"▾";
-color:#69b6ff;
-font-size:1.15rem;
-transition:transform .2s ease
-}
-details.panel[open] > summary::after{
-transform:rotate(180deg)
-}
-details.panel > .panel-body{
-padding:0 18px 18px;
-border-top:1px solid #2b3f61
-}
-details.sub-panel{
-background:#223450;
-border-radius:10px;
-margin:10px 0;
-overflow:hidden
-}
-details.sub-panel > summary{
-list-style:none;
-cursor:pointer;
-padding:12px 14px;
-font-size:1.02rem;
-font-weight:700;
-display:flex;
-align-items:center;
-justify-content:space-between;
-gap:10px;
-user-select:none
-}
-details.sub-panel > summary::-webkit-details-marker{display:none}
-details.sub-panel > summary::after{
-content:"▾";
-color:#69b6ff;
-font-size:1rem;
-transition:transform .2s ease
-}
-details.sub-panel[open] > summary::after{
-transform:rotate(180deg)
-}
-details.sub-panel > .sub-body{
-padding:0 14px 14px;
-border-top:1px solid #334b70
-}
-input,button,select{
-font:inherit;
-padding:12px;
-border-radius:8px;
-border:0;
-margin:4px 0;
-touch-action:manipulation
-}
-input{width:min(100%,400px)}
-button{
-background:#69b6ff;
-color:#071525;
-font-weight:700;
-cursor:pointer
-}
-button:disabled{opacity:.5}
-.toggle-group{
-display:flex;
-flex-wrap:wrap;
-gap:8px;
-margin-top:10px
-}
-.toggle-btn{
-display:inline-flex;
-align-items:center;
-gap:6px;
-background:#2b4163;
-color:#e6f0fc;
-padding:9px 13px;
-font-size:.92rem;
-border:1px solid #446496
-}
-.toggle-btn::before{
-content:"☐";
-font-size:1rem;
-line-height:1
-}
-.toggle-btn.active,
-.toggle-btn[aria-pressed="true"]{
-background:#69b6ff;
-color:#071525;
-border-color:#69b6ff
-}
-.toggle-btn.active::before,
-.toggle-btn[aria-pressed="true"]::before{
-content:"☑"
-}
-.note{color:#b8c8dc;font-size:.92rem}
-.grid{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
-gap:10px;
-margin-top:10px
-}
-.two-col{
-display:grid;
-grid-template-columns:1fr;
-gap:12px
-}
-@media(min-width:640px){
-.two-col{
-grid-template-columns:1fr 1fr
-}
-}
-.matchup-box{
-background:#263b59;
-padding:15px;
-border-radius:10px
-}
-.matchup-box label{
-display:block;
-margin-top:8px
-}
-.matchup-box select,
-.matchup-box input{
-width:100%;
-padding:10px;
-background:#f4f7fb;
-color:#071525
-}
-.stat{
-background:#263b59;
-padding:14px;
-border-radius:10px
-}
-.stat h3{font-size:13px;color:#b8c8dc;margin:0}
-.stat strong{display:block;font-size:25px;margin-top:4px}
-.stat small{display:block;color:#b8c8dc;font-size:12px;margin-top:4px}
-.delta-up{color:#34d399;font-weight:700}
-.delta-down{color:#f87171;font-weight:700}
-.glossary-list{
-display:grid;
-grid-template-columns:1fr;
-gap:10px;
-margin-top:10px
-}
-@media(min-width:640px){
-.glossary-list{
-grid-template-columns:1fr 1fr
-}
-}
-.glossary-item{
-background:#263b59;
-padding:14px;
-border-radius:10px
-}
-.glossary-item strong{
-display:block;
-color:#69b6ff;
-margin-bottom:4px
-}
-table{width:100%;border-collapse:collapse;margin-top:10px}
-td,th{
-padding:9px;
-border-bottom:1px solid #40516b;
-text-align:left
-}
-.table-wrap{overflow-x:auto}
-pre{
-white-space:pre-wrap;
-overflow-wrap:anywhere;
-color:#d8e7fa
-}
-.team-card{
-background:#263b59;
-padding:14px;
-border-radius:10px;
-margin-top:12px
-}
-.team-header{
-display:flex;
-align-items:center;
-gap:12px
-}
-.team-header img{
-width:52px;
-height:52px;
-object-fit:contain
-}
-.team-actions{
-display:flex;
-flex-wrap:wrap;
-gap:8px;
-margin-top:10px
-}
-.team-actions button{
-padding:8px 12px;
-font-size:.9rem
-}
-.team-extra{
-margin-top:10px;
-padding-top:10px;
-border-top:1px solid #40516b
-}
-.roster-btn{
-display:block;
-width:100%;
-text-align:left;
-background:#1b2940;
-color:#f4f7fb;
-border:1px solid #446496;
-padding:9px 12px;
-margin:6px 0;
-font-weight:600
-}
-.roster-btn:hover{
-background:#2b4163
-}
-</style>
-</head>
-
-<body>
-<main>
-
-<h1>🏆 SportsIQ</h1>
-<p class="note">
-Sports statistics, player performance and team matchup analysis. Tap any dropdown to expand or collapse.
-</p>
-
-<section>
-<h2>Team Search</h2>
-<input id="team" placeholder="Enter a team name (e.g. 76ers, Lakers)" onkeydown="if(event.key==='Enter')searchTeam()">
-<button type="button" onclick="searchTeam()">Search Teams</button>
-<div id="teamResult" class="note">Team results appear here.</div>
-</section>
-
-<section>
-<h2>Player Search</h2>
-<input id="player" placeholder="Enter player name (e.g. Maxey)" onkeydown="if(event.key==='Enter')searchPlayer()">
-<button type="button" onclick="searchPlayer()">Search Players</button>
-<div id="playerResult"></div>
-</section>
-
-<details id="analysisSection" class="panel" open>
-<summary>Player Performance Analysis</summary>
-<div class="panel-body">
-<div id="playerInfo"><p class="note">Showing sample preview data. Search and select a player above to load live stats and game logs.</p></div>
-
-<details class="sub-panel" open>
-<summary>Last 5 Games</summary>
-<div class="sub-body">
-<div id="last5" class="grid"></div>
-</div>
-</details>
-
-<details class="sub-panel">
-<summary>Last 10 Games</summary>
-<div class="sub-body">
-<div id="last10" class="grid"></div>
-</div>
-</details>
-
-<details class="sub-panel">
-<summary>Available Game Averages</summary>
-<div class="sub-body">
-<div id="season" class="grid"></div>
-</div>
-</details>
-
-<details class="sub-panel" open>
-<summary>Performance Consistency</summary>
-<div class="sub-body">
-<p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
-
-<div id="consistencyWindowToggles" class="toggle-group" role="group" aria-label="Consistency game window">
-<button type="button" class="toggle-btn" aria-pressed="false" data-window="all" onclick="toggleConsistencyWindow('all')">All Games</button>
-<button type="button" class="toggle-btn active" aria-pressed="true" data-window="10" onclick="toggleConsistencyWindow(10)">Last 10 Games</button>
-<button type="button" class="toggle-btn" aria-pressed="false" data-window="5" onclick="toggleConsistencyWindow(5)">Last 5 Games</button>
-</div>
-
-<div id="consistencyMeta" class="note" style="margin-top:8px"></div>
-<div id="consistency" class="grid"></div>
-</div>
-</details>
-
-<details class="sub-panel">
-<summary>Recent Trends</summary>
-<div class="sub-body">
-<div id="trends" class="grid"></div>
-</div>
-</details>
-
-<details class="sub-panel">
-<summary>Recent Game Log</summary>
-<div class="sub-body">
-<div id="games"></div>
-</div>
-</details>
-</div>
-</details>
-
-<details class="panel">
-<summary>Player vs. Opponent Matchup Analysis</summary>
-<div class="panel-body">
-<p class="note">Interactive sample matchup comparison — fictional sample figures.</p>
-
-<div class="two-col">
-<div class="matchup-box">
-<h3>Matchup Selection</h3>
-
-<label for="matchupPlayer">Player</label>
-<select id="matchupPlayer" onchange="updateMatchup()">
-<option value="player1">Sample Player</option>
-<option value="player2">Sample Player 2</option>
-</select>
-
-<label for="matchupOpponent">Opponent</label>
-<select id="matchupOpponent" onchange="updateMatchup()">
-<option value="celtics">Boston Celtics</option>
-<option value="knicks">New York Knicks</option>
-<option value="bucks">Milwaukee Bucks</option>
-<option value="magic">Orlando Magic</option>
-</select>
-</div>
-
-<div id="matchupResults" class="matchup-box"></div>
-</div>
-
-<p class="note">Displayed matchup stats are illustrative sample data.</p>
-</div>
-</details>
-
-<details class="panel">
-<summary>Player vs. Player Comparison</summary>
-<div class="panel-body">
-<p class="note">Compare two players side by side (uses loaded player stats when available, or sample baselines).</p>
-
-<div class="two-col">
-<div class="matchup-box">
-<h3>Select Players</h3>
-
-<label for="pvpPlayerA">Player A</label>
-<select id="pvpPlayerA" onchange="updatePlayerVsPlayer()">
-<option value="loaded">Loaded Player (Analysis)</option>
-<option value="player1" selected>Tyrese Maxey (Sample)</option>
-<option value="player2">Joel Embiid (Sample)</option>
-<option value="player3">Jalen Brunson (Sample)</option>
-</select>
-
-<label for="pvpPlayerB">Player B</label>
-<select id="pvpPlayerB" onchange="updatePlayerVsPlayer()">
-<option value="loaded">Loaded Player (Analysis)</option>
-<option value="player1">Tyrese Maxey (Sample)</option>
-<option value="player2" selected>Joel Embiid (Sample)</option>
-<option value="player3">Jalen Brunson (Sample)</option>
-</select>
-</div>
-
-<div id="pvpResults" class="matchup-box"></div>
-</div>
-</div>
-</details>
-
-<details class="panel">
-<summary>Over / Under Points Likelihood</summary>
-<div class="panel-body">
-<p class="note">Estimates how likely a player is to finish Over or Under a points threshold using past game hit rates and average/SD distribution.</p>
-
-<div class="two-col">
-<div class="matchup-box">
-<h3>Points Line & Sample</h3>
-
-<label for="ouLine">Points Threshold (Line)</label>
-<input id="ouLine" type="number" step="0.5" min="0" value="24.5" oninput="updateOverUnder()">
-
-<label for="ouSample">Game Sample</label>
-<select id="ouSample" onchange="updateOverUnder()">
-<option value="all" selected>All Available Games</option>
-<option value="10">Last 10 Games</option>
-<option value="5">Last 5 Games</option>
-</select>
-
-<label for="ouAdj">Matchup / Pace Adjustment (+/- pts)</label>
-<input id="ouAdj" type="number" step="0.5" value="0" oninput="updateOverUnder()">
-</div>
-
-<div id="ouResults" class="matchup-box"></div>
-</div>
-</div>
-</details>
-
-<details class="panel">
-<summary>Future Predictions</summary>
-<div class="panel-body">
-<p class="note">Estimate upcoming performance using recent averages, trend momentum, and a manual adjustment.</p>
-
-<div class="two-col">
-<div class="matchup-box">
-<h3>Prediction Inputs</h3>
-
-<label for="predSource">Stat Source</label>
-<select id="predSource" onchange="updatePrediction()">
-<option value="loaded">Loaded Player (Last 5 / Season Avg)</option>
-<option value="custom" selected>Custom / Sample Baseline</option>
-</select>
-
-<label for="predStat">Stat Category</label>
-<select id="predStat" onchange="updatePrediction()">
-<option value="pts" selected>Points</option>
-<option value="reb">Rebounds</option>
-<option value="ast">Assists</option>
-<option value="fg3m">3-Pointers</option>
-<option value="fg3a">3-Point Attempts</option>
-<option value="min">Minutes</option>
-</select>
-
-<label for="predBase">Baseline Average</label>
-<input id="predBase" type="number" step="0.1" value="25.8" oninput="updatePrediction()">
-
-<label for="predAdj">Matchup / Pace Adjustment (+/-)</label>
-<input id="predAdj" type="number" step="0.5" value="0" oninput="updatePrediction()">
-</div>
-
-<div id="predResults" class="matchup-box"></div>
-</div>
-</div>
-</details>
-
-<details class="panel">
-<summary>SportsIQ Injury Center</summary>
-<div class="panel-body">
-<p class="note">View live NBA player availability and injury reports.</p>
-<a href="/injury-center.html" style="display:inline-block;background:#69b6ff;color:#071525;font-weight:700;padding:12px 16px;border-radius:8px;text-decoration:none;margin-top:6px">Open Live Injury Center</a>
-</div>
-</details>
-
-<details class="panel">
-<summary>Glossary</summary>
-<div class="panel-body">
-<p class="note">Quick definitions for the stats and metrics used across SportsIQ.</p>
-
-<div class="glossary-list">
-<div class="glossary-item">
-<strong>SD (Standard Deviation)</strong>
-<p class="note">Measures how much a player's game-by-game numbers typically swing around their average. Lower SD means steadier, more predictable games.</p>
-</div>
-
-<div class="glossary-item">
-<strong>Avg (Average)</strong>
-<p class="note">The mean stat per game across the player's available analyzed games (Points, Rebounds, Assists, 3-Pointers, Minutes, etc.).</p>
-</div>
-
-<div class="glossary-item">
-<strong>Min – Max & Range</strong>
-<p class="note">Min and Max are the lowest and highest single-game totals in the sample. Range is Max minus Min (the full spread from worst to best game).</p>
-</div>
-
-<div class="glossary-item">
-<strong>Last 5 / Last 10 Games</strong>
-<p class="note">Per-game averages over the player's most recent 5 or 10 games to capture short-term form.</p>
-</div>
-
-<div class="glossary-item">
-<strong>Recent Trend</strong>
-<p class="note">Compares recent scoring/rebounding/assist momentum against the broader sample. Positive values show upward momentum; negative values show a dip.</p>
-</div>
-
-<div class="glossary-item">
-<strong>Baseline & Adjustment</strong>
-<p class="note">In Future Predictions, Baseline is your starting per-game average and Adjustment (+/-) lets you factor in opponent defense, game pace, or rest.</p>
-</div>
-</div>
-</div>
-</details>
-
-<details class="panel">
-<summary>API Status & Quick Test Links</summary>
-<div class="panel-body">
-<h3>API Status</h3>
-<button type="button" onclick="checkHealth()">Check SportsIQ Server</button>
-<pre id="healthResult">Not checked yet.</pre>
-
-<h3>Quick Test Links</h3>
-<p class="note">Tap any route below to test live responses directly:</p>
-<ul>
-<li><a href="/injury-center.html" style="color:#69b6ff">Open Injury Center Page</a></li>
-<li><a href="/api/health" target="_blank" style="color:#69b6ff">Test /api/health</a></li>
-<li><a href="/api/injuries/nba" target="_blank" style="color:#69b6ff">Test /api/injuries/nba (Statyx)</a></li>
-<li><a href="/api/bigballs-player-search?name=Maxey" target="_blank" style="color:#69b6ff">Test Player Search (Maxey)</a></li>
-<li><a href="/api/team-search?name=Lakers" target="_blank" style="color:#69b6ff">Test Team Search (Lakers)</a></li>
-</ul>
-</div>
-</details>
-
-</main>
-
 <script>
 const stats = {
 pts:"Points",
@@ -544,6 +12,15 @@ tov:"Turnovers"
 };
 
 const statOrder = ["pts","reb","ast","fg3m","fg3a","min","stl","blk","tov"];
+
+const ouOpponentFactors = {
+neutral:{ name:"League Average", defFactor:1.00, paceFactor:1.00 },
+celtics:{ name:"Boston Celtics", defFactor:0.96, paceFactor:0.98 },
+knicks:{ name:"New York Knicks", defFactor:0.98, paceFactor:0.98 },
+bucks:{ name:"Milwaukee Bucks", defFactor:1.01, paceFactor:1.02 },
+magic:{ name:"Orlando Magic", defFactor:0.95, paceFactor:0.98 },
+pacers:{ name:"Indiana Pacers", defFactor:1.03, paceFactor:1.04 }
+};
 
 let latestAnalysisData = null;
 let currentGamesList = null;
@@ -640,10 +117,19 @@ const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(
 return 0.5 * (1 + sign * erf);
 }
 
+function getMatchupPointsAdjustment(baseAvg, oppDefFactor = 1, paceFactor = 1, manualAdj = 0){
+if(!Number.isFinite(baseAvg)) return manualAdj;
+// Example: oppDefFactor = 1.04 means opponent allows 4% more than league avg
+const combinedFactor = oppDefFactor * paceFactor;
+const autoDelta = baseAvg * (combinedFactor - 1);
+return Number((autoDelta + manualAdj).toFixed(2));
+}
+
 function updateOverUnder(){
 const line = Number(document.getElementById("ouLine").value);
 const sampleMode = document.getElementById("ouSample").value;
-const adj = Number(document.getElementById("ouAdj").value) || 0;
+const oppKey = document.getElementById("ouOpponent")?.value || "neutral";
+const manualAdj = Number(document.getElementById("ouAdj").value) || 0;
 const box = document.getElementById("ouResults");
 
 if(!Number.isFinite(line) || line < 0){
@@ -679,19 +165,27 @@ const hitOverPct = ((overCount / total) * 100).toFixed(1);
 const hitUnderPct = ((underCount / total) * 100).toFixed(1);
 const hitPushPct = ((pushCount / total) * 100).toFixed(1);
 
-const mean = calcMean(ptsVals) + adj;
+const baseMean = calcMean(ptsVals);
+const opp = ouOpponentFactors[oppKey] || ouOpponentFactors.neutral;
+const oppDefFactor = opp.defFactor ?? opp.factor ?? 1;
+const paceFactor = opp.paceFactor ?? 1;
+const totalAdj = getMatchupPointsAdjustment(baseMean, oppDefFactor, paceFactor, manualAdj);
+const adjMean = Math.max(0, baseMean + totalAdj);
+
 const sdRaw = calcSD(ptsVals);
 const sd = sdRaw && sdRaw > 0.5 ? sdRaw : 5.5;
-const z = (line - mean) / sd;
+const z = (line - adjMean) / sd;
 const modelUnderPct = (normalCDF(z) * 100).toFixed(1);
 const modelOverPct = (100 - Number(modelUnderPct)).toFixed(1);
 
 const subjectName = latestAnalysisData?.playerName || "Sample Player";
+const shiftSign = totalAdj >= 0 ? "+" : "";
 
 box.innerHTML =
-"<h3>"+escapeHTML(subjectName)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
+"<h3>"+escapeHTML(subjectName)+" vs. "+escapeHTML(opp.name)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
 "<p><strong>Sample Hit Rate ("+total+" games):</strong> Over "+hitOverPct+"% ("+overCount+") • Under "+hitUnderPct+"% ("+underCount+")"+(pushCount ? " • Push "+hitPushPct+"% ("+pushCount+")" : "")+"</p>"+
-"<p><strong>Model Likelihood (Adj. Avg "+mean.toFixed(1)+" / SD "+sd.toFixed(1)+"):</strong> "+
+"<p><strong>Matchup-Adjusted Avg:</strong> "+adjMean.toFixed(1)+" PTS (Base "+baseMean.toFixed(1)+", Shift "+shiftSign+totalAdj.toFixed(1)+")</p>"+
+"<p><strong>Model Likelihood (SD "+sd.toFixed(1)+"):</strong> "+
 '<span class="delta-up">Over '+modelOverPct+'%</span> • '+
 '<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
 '<p class="note">Combines historical game hit rate with normal-curve probability from adjusted mean and SD.</p>';
@@ -1272,5 +766,3 @@ updatePlayerVsPlayer();
 updateOverUnder();
 updatePrediction();
 </script>
-</body>
-</html>
