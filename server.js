@@ -228,14 +228,34 @@ app.get("/api/player/:id/analysis", async (req, res) => {
       return res.status(404).json({ error: "No game logs found" });
     }
 
-    const statKeys = ["pts", "reb", "ast", "stl", "blk", "fg3m", "turnovers"];
+    const statKeys = ["pts", "reb", "ast", "stl", "blk", "fg3m", "fg3a", "min", "turnovers"];
+    const aliases = {
+      fg3a: ["fg3a", "tpa", "three_pa", "fg3_a"],
+      min: ["min", "minutes", "mp", "mins"]
+    };
+
+    function getNumericStat(game, stat) {
+      const candidates = [stat, ...(aliases[stat] || [])];
+      for (const key of candidates) {
+        const val = game[key];
+        if (val !== undefined && val !== null && val !== "") {
+          if (typeof val === "string" && val.includes(":")) {
+            const [m, s] = val.split(":").map(Number);
+            if (Number.isFinite(m) && Number.isFinite(s)) return m + s / 60;
+          }
+          const num = Number(val);
+          if (Number.isFinite(num)) return num;
+        }
+      }
+      return 0;
+    }
 
     function averages(list) {
       const output = {};
       statKeys.forEach(stat => {
         output[stat] = Number(
           (
-            list.reduce((sum, game) => sum + (Number(game[stat]) || 0), 0) /
+            list.reduce((sum, game) => sum + getNumericStat(game, stat), 0) /
             list.length
           ).toFixed(2)
         );
@@ -246,7 +266,7 @@ app.get("/api/player/:id/analysis", async (req, res) => {
     function consistency(list) {
       const output = {};
       statKeys.forEach(stat => {
-        const values = list.map(game => Number(game[stat]) || 0);
+        const values = list.map(game => getNumericStat(game, stat));
         const avg = values.reduce((a, b) => a + b, 0) / values.length;
         const variance =
           values.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) /
