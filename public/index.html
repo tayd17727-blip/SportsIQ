@@ -296,7 +296,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <div id="consistencyWindowToggles" class="toggle-group" role="group" aria-label="Consistency game window">
 <button type="button" class="toggle-btn" aria-pressed="false" data-window="all" onclick="toggleConsistencyWindow('all')">All Games</button>
 <button type="button" class="toggle-btn active" aria-pressed="true" data-window="10" onclick="toggleConsistencyWindow(10)">Last 10 Games</button>
-<button type="button" class="toggle-btn active" aria-pressed="true" data-window="5" onclick="toggleConsistencyWindow(5)">Last 5 Games</button>
+<button type="button" class="toggle-btn" aria-pressed="false" data-window="5" onclick="toggleConsistencyWindow(5)">Last 5 Games</button>
 </div>
 
 <div id="consistencyMeta" class="note" style="margin-top:8px"></div>
@@ -505,7 +505,7 @@ const statOrder = ["pts","reb","ast","fg3m","fg3a","min","stl","blk","tov"];
 let latestAnalysisData = null;
 let currentGamesList = null;
 let currentSeasonAvg = null;
-let selectedConsistencyWindows = new Set([5, 10]); // multi-selectable: 5, 10, "all"
+let selectedConsistencyWindows = new Set([10]); // Last 5 and Last 10 are mutually exclusive
 
 const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, fg3m:3.2, fg3a:7.8, min:35.4, stl:1.4, blk:0.8, tov:2.4 };
 const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, fg3m:2.9, fg3a:7.4, min:34.8, stl:1.3, blk:0.7, tov:2.6 };
@@ -621,6 +621,8 @@ const key = win === "all" ? "all" : Number(win);
 if(selectedConsistencyWindows.has(key)){
 selectedConsistencyWindows.delete(key);
 }else{
+if(key === 5) selectedConsistencyWindows.delete(10);
+if(key === 10) selectedConsistencyWindows.delete(5);
 selectedConsistencyWindows.add(key);
 }
 renderConsistency();
@@ -656,7 +658,7 @@ if(meta){
 const labels = activeWindows.map(w => w === "all" ? "All Games" : "Last " + w + " Games");
 meta.textContent = labels.length
 ? "Showing all stats • Windows: " + labels.join(" + ")
-: "No game window selected — tap Last 5 Games or Last 10 Games.";
+: "No game window selected — tap Last 5 Games, Last 10 Games, or All Games.";
 }
 
 if(!activeWindows.length) return;
