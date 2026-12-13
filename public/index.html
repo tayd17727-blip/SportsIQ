@@ -84,7 +84,7 @@ details.sub-panel > .sub-body{
 padding:0 14px 14px;
 border-top:1px solid #334b70
 }
-input,button{
+input,button,select{
 font:inherit;
 padding:12px;
 border-radius:8px;
@@ -99,6 +99,27 @@ font-weight:700;
 cursor:pointer
 }
 button:disabled{opacity:.5}
+.toggle-group{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+margin-top:10px
+}
+.toggle-group + .toggle-group{
+margin-top:6px
+}
+.toggle-btn{
+background:#2b4163;
+color:#e6f0fc;
+padding:8px 12px;
+font-size:.9rem;
+border:1px solid #3d5a87
+}
+.toggle-btn.active{
+background:#69b6ff;
+color:#071525;
+border-color:#69b6ff
+}
 .note{color:#b8c8dc;font-size:.92rem}
 .grid{
 display:grid;
@@ -127,11 +148,7 @@ margin-top:8px
 }
 .matchup-box select{
 width:100%;
-font:inherit;
 padding:10px;
-border-radius:8px;
-border:0;
-margin:4px 0;
 background:#f4f7fb;
 color:#071525
 }
@@ -262,6 +279,27 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <summary>Performance Consistency</summary>
 <div class="sub-body">
 <p class="note">Shows standard deviation (SD), average (Avg), and game-to-game spread (Min–Max / Range). Lower SD and range mean steadier results.</p>
+
+<div id="consistencyWindowToggles" class="toggle-group" role="group" aria-label="Consistency game window">
+<button type="button" class="toggle-btn" data-window="all" onclick="setConsistencyWindow('all')">All Games</button>
+<button type="button" class="toggle-btn active" data-window="10" onclick="setConsistencyWindow(10)">Last 10 Games</button>
+<button type="button" class="toggle-btn" data-window="5" onclick="setConsistencyWindow(5)">Last 5 Games</button>
+</div>
+
+<div id="consistencyStatToggles" class="toggle-group" role="group" aria-label="Consistency stat filter">
+<button type="button" class="toggle-btn active" data-stat="all" onclick="setConsistencyStat('all')">All Stats</button>
+<button type="button" class="toggle-btn" data-stat="pts" onclick="setConsistencyStat('pts')">PTS</button>
+<button type="button" class="toggle-btn" data-stat="reb" onclick="setConsistencyStat('reb')">REB</button>
+<button type="button" class="toggle-btn" data-stat="ast" onclick="setConsistencyStat('ast')">AST</button>
+<button type="button" class="toggle-btn" data-stat="fg3m" onclick="setConsistencyStat('fg3m')">3PM</button>
+<button type="button" class="toggle-btn" data-stat="fg3a" onclick="setConsistencyStat('fg3a')">3PA</button>
+<button type="button" class="toggle-btn" data-stat="min" onclick="setConsistencyStat('min')">MIN</button>
+<button type="button" class="toggle-btn" data-stat="stl" onclick="setConsistencyStat('stl')">STL</button>
+<button type="button" class="toggle-btn" data-stat="blk" onclick="setConsistencyStat('blk')">BLK</button>
+<button type="button" class="toggle-btn" data-stat="tov" onclick="setConsistencyStat('tov')">TOV</button>
+</div>
+
+<div id="consistencyMeta" class="note" style="margin-top:8px"></div>
 <div id="consistency" class="grid"></div>
 </div>
 </details>
@@ -454,27 +492,36 @@ const stats = {
 pts:"Points",
 reb:"Rebounds",
 ast:"Assists",
-stl:"Steals",
-blk:"Blocks",
 fg3m:"3-Pointers",
 fg3a:"3-Point Attempts",
 min:"Minutes",
+stl:"Steals",
+blk:"Blocks",
 tov:"Turnovers"
 };
 
-let latestAnalysisData = null;
+const statOrder = ["pts","reb","ast","fg3m","fg3a","min","stl","blk","tov"];
 
-const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, stl:1.4, blk:0.8, fg3m:3.2, fg3a:7.8, min:35.4, tov:2.4 };
-const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, stl:1.3, blk:0.7, fg3m:2.9, fg3a:7.4, min:34.8, tov:2.6 };
-const sampleSeason = { pts:24.5, reb:11.0, ast:4.2, stl:1.2, blk:0.9, fg3m:2.7, fg3a:7.1, min:34.2, tov:2.8 };
-const sampleConsistency = { pts:6.2, reb:3.4, ast:2.5, stl:1.1, blk:0.9, fg3m:1.8, fg3a:2.6, min:3.1, tov:1.5 };
+let latestAnalysisData = null;
+let currentGamesList = null;
+let consistencyWindow = 10; // "all" | 10 | 5
+let consistencyStat = "all"; // "all" or stat key
+
+const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, fg3m:3.2, fg3a:7.8, min:35.4, stl:1.4, blk:0.8, tov:2.4 };
+const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, fg3m:2.9, fg3a:7.4, min:34.8, stl:1.3, blk:0.7, tov:2.6 };
+const sampleSeason = { pts:24.5, reb:11.0, ast:4.2, fg3m:2.7, fg3a:7.1, min:34.2, stl:1.2, blk:0.9, tov:2.8 };
 const sampleTrends = { pts:1.6, reb:-0.6, ast:-0.3 };
 const sampleGames = [
-{ date:"Sample G1", opponent:"BOS", min:36, pts:34, reb:14, ast:8, fg3m:4, fg3a:9 },
-{ date:"Sample G2", opponent:"NYK", min:35, pts:26, reb:10, ast:6, fg3m:3, fg3a:7 },
-{ date:"Sample G3", opponent:"MIL", min:34, pts:28, reb:9, ast:4, fg3m:3, fg3a:8 },
-{ date:"Sample G4", opponent:"ORL", min:32, pts:18, reb:6, ast:4, fg3m:2, fg3a:6 },
-{ date:"Sample G5", opponent:"MIA", min:37, pts:31, reb:12, ast:2, fg3m:4, fg3a:8 }
+{ date:"Sample G1", opponent:"BOS", min:36, pts:34, reb:14, ast:8, fg3m:4, fg3a:9, stl:2, blk:1, tov:3 },
+{ date:"Sample G2", opponent:"NYK", min:35, pts:26, reb:10, ast:6, fg3m:3, fg3a:7, stl:1, blk:0, tov:2 },
+{ date:"Sample G3", opponent:"MIL", min:34, pts:28, reb:9, ast:4, fg3m:3, fg3a:8, stl:1, blk:1, tov:3 },
+{ date:"Sample G4", opponent:"ORL", min:32, pts:18, reb:6, ast:4, fg3m:2, fg3a:6, stl:1, blk:1, tov:2 },
+{ date:"Sample G5", opponent:"MIA", min:37, pts:31, reb:12, ast:2, fg3m:4, fg3a:8, stl:2, blk:1, tov:2 },
+{ date:"Sample G6", opponent:"BKN", min:35, pts:24, reb:9, ast:6, fg3m:3, fg3a:7, stl:1, blk:0, tov:3 },
+{ date:"Sample G7", opponent:"CLE", min:36, pts:27, reb:10, ast:5, fg3m:3, fg3a:8, stl:1, blk:1, tov:2 },
+{ date:"Sample G8", opponent:"IND", min:33, pts:22, reb:8, ast:5, fg3m:2, fg3a:6, stl:1, blk:0, tov:3 },
+{ date:"Sample G9", opponent:"TOR", min:35, pts:25, reb:10, ast:6, fg3m:3, fg3a:7, stl:2, blk:1, tov:2 },
+{ date:"Sample G10", opponent:"CHI", min:34, pts:22, reb:8, ast:4, fg3m:2, fg3a:7, stl:1, blk:1, tov:4 }
 ];
 
 function escapeHTML(value){
@@ -487,28 +534,143 @@ return String(value ?? "").replace(/[&<>"']/g,char=>({
 })[char]);
 }
 
+function parseMinutesOrNumber(val){
+if(val === undefined || val === null || val === "") return NaN;
+if(typeof val === "number") return Number.isFinite(val) ? val : NaN;
+if(typeof val === "string"){
+const trimmed = val.trim();
+if(!trimmed || trimmed === "-") return NaN;
+if(trimmed.includes(":")){
+const [m, s] = trimmed.split(":").map(Number);
+if(Number.isFinite(m) && Number.isFinite(s)) return m + s / 60;
+}
+const num = Number(trimmed);
+return Number.isFinite(num) ? num : NaN;
+}
+return NaN;
+}
+
 function getGameStatValue(game, key){
 if(!game || typeof game !== "object") return NaN;
 const aliases = {
 pts:["pts","points"],
 reb:["reb","rebounds","tot_reb"],
 ast:["ast","assists"],
+fg3m:["fg3m","tpm","fg3","three_pm","fg3_m","three_pointers_made"],
+fg3a:["fg3a","tpa","three_pa","fg3_a","three_point_attempts","three_pointers_attempted"],
+min:["min_played","min","minutes","mp","mins","minutes_played"],
 stl:["stl","steals"],
 blk:["blk","blocks"],
-fg3m:["fg3m","tpm","fg3","three_pm","fg3_m"],
-fg3a:["fg3a","tpa","three_pa","fg3_a","three_point_attempts"],
-min:["min_played","min","minutes","mp","mins","minutes_played"],
 tov:["tov","turnovers","to"]
 };
 const list = aliases[key] || [key];
 for(const k of list){
-const raw = game[k] ?? game.stats?.[k];
-if(raw !== undefined && raw !== null && raw !== ""){
-const num = Number(raw);
-if(Number.isFinite(num)) return num;
-}
+const raw = game[k] ?? game.stats?.[k] ?? game.box_score?.[k];
+const parsed = parseMinutesOrNumber(raw);
+if(Number.isFinite(parsed)) return parsed;
 }
 return NaN;
+}
+
+function calcMean(vals){
+if(!vals.length) return null;
+return vals.reduce((a,b)=>a+b,0) / vals.length;
+}
+
+function calcSD(vals){
+if(vals.length < 2) return null;
+const mean = calcMean(vals);
+const variance = vals.reduce((acc,v)=>acc + Math.pow(v - mean, 2), 0) / vals.length;
+return Math.sqrt(variance);
+}
+
+function getActiveConsistencyGames(){
+const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
+? currentGamesList
+: sampleGames;
+if(consistencyWindow === "all") return sourceGames;
+return sourceGames.slice(0, Number(consistencyWindow));
+}
+
+function syncToggleButtons(){
+document.querySelectorAll("#consistencyWindowToggles .toggle-btn").forEach(btn=>{
+const w = btn.getAttribute("data-window");
+const active = (w === "all" && consistencyWindow === "all") || Number(w) === Number(consistencyWindow);
+btn.classList.toggle("active", active);
+});
+
+document.querySelectorAll("#consistencyStatToggles .toggle-btn").forEach(btn=>{
+const s = btn.getAttribute("data-stat");
+btn.classList.toggle("active", s === consistencyStat);
+});
+}
+
+function setConsistencyWindow(win){
+consistencyWindow = win;
+syncToggleButtons();
+renderConsistency();
+}
+
+function setConsistencyStat(statKey){
+consistencyStat = statKey;
+syncToggleButtons();
+renderConsistency();
+}
+
+function renderConsistency(){
+syncToggleButtons();
+
+const container = document.getElementById("consistency");
+const meta = document.getElementById("consistencyMeta");
+container.innerHTML = "";
+
+const games = getActiveConsistencyGames();
+const keysToShow = consistencyStat === "all" ? statOrder : [consistencyStat];
+
+const windowLabel = consistencyWindow === "all"
+? "All Available Games ("+games.length+"g)"
+: "Last "+consistencyWindow+" Games ("+games.length+"g used)";
+const statLabel = consistencyStat === "all"
+? "All Stats"
+: (stats[consistencyStat] || consistencyStat);
+
+if(meta){
+meta.textContent = "Showing "+statLabel+" • "+windowLabel;
+}
+
+keysToShow.forEach(key=>{
+const vals = games
+.map(g=>getGameStatValue(g, key))
+.filter(n=>Number.isFinite(n));
+
+const sd = calcSD(vals);
+const avg = calcMean(vals);
+
+const card = document.createElement("div");
+card.className = "stat";
+
+const heading = document.createElement("h3");
+heading.textContent = stats[key] || key;
+
+const value = document.createElement("strong");
+value.textContent = sd !== null ? sd.toFixed(2) : "-";
+
+const sub = document.createElement("small");
+const avgText = avg !== null ? avg.toFixed(1) : "-";
+
+if(vals.length){
+const min = Math.min(...vals);
+const max = Math.max(...vals);
+const range = (max - min).toFixed(1);
+const fmtVal = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+sub.textContent = "Avg "+avgText+" • Min "+fmtVal(min)+"–Max "+fmtVal(max)+" (Range "+range+")";
+}else{
+sub.textContent = "Avg "+avgText+" • No game values in window";
+}
+
+card.append(heading,value,sub);
+container.appendChild(card);
+});
 }
 
 async function getJSON(url){
@@ -667,7 +829,7 @@ section.open = true;
 document.getElementById("playerInfo").textContent =
 "Loading analysis for "+player.name+"...";
 
-["last5","last10","season","consistency","trends","games"]
+["last5","last10","season","trends","games"]
 .forEach(id=>{
 document.getElementById(id).innerHTML = "";
 });
@@ -691,12 +853,14 @@ const logs = await getJSON(
 "/api/player/"+encodeURIComponent(player.id)+"/gamelog"
 );
 const gamesList = data.games || logs.data || logs.games || [];
+currentGamesList = gamesList;
+
 const avgMap = data.availableGameAverage || {};
 
 renderStats("last5",data.last5 || {});
 renderStats("last10",data.last10 || {});
 renderStats("season",avgMap);
-renderConsistency("consistency",data.consistency || {},gamesList,avgMap);
+renderConsistency();
 
 renderStats("trends",{
 pts:data.recentTrend?.points,
@@ -733,45 +897,6 @@ container.appendChild(card);
 });
 }
 
-function renderConsistency(targetId,data,games,avgMap){
-const container = document.getElementById(targetId);
-container.innerHTML = "";
-
-Object.keys(data).forEach(key=>{
-const card = document.createElement("div");
-card.className = "stat";
-
-const heading = document.createElement("h3");
-heading.textContent = stats[key] || key;
-
-const value = document.createElement("strong");
-const sub = document.createElement("small");
-
-const sd = Number(data[key]);
-const sdText = Number.isFinite(sd) ? sd.toFixed(2) : "-";
-value.textContent = sdText;
-
-const avgNum = Number(avgMap?.[key]);
-const avgText = Number.isFinite(avgNum) ? avgNum.toFixed(1) : "-";
-
-const vals = (games || [])
-.map(g=>getGameStatValue(g, key))
-.filter(n=>Number.isFinite(n));
-
-if(vals.length){
-const min = Math.min(...vals);
-const max = Math.max(...vals);
-const range = (max-min).toFixed(1);
-sub.textContent = "Avg "+avgText+" • Min "+min+"–Max "+max+" (Range "+range+")";
-}else{
-sub.textContent = "Avg "+avgText+" • Std. deviation (SD)";
-}
-
-card.append(heading,value,sub);
-container.appendChild(card);
-});
-}
-
 function renderGames(games){
 const container = document.getElementById("games");
 
@@ -791,10 +916,11 @@ const body = document.createElement("tbody");
 
 games.forEach(game=>{
 const row = document.createElement("tr");
+const minVal = getGameStatValue(game,"min");
 const vals = [
 game.date || game.game_date || "-",
 game.opponent || game.opp || game.team_abbreviation || "-",
-Number.isFinite(getGameStatValue(game,"min")) ? getGameStatValue(game,"min") : "-",
+Number.isFinite(minVal) ? (Number.isInteger(minVal) ? minVal : minVal.toFixed(1)) : "-",
 Number.isFinite(getGameStatValue(game,"pts")) ? getGameStatValue(game,"pts") : "-",
 Number.isFinite(getGameStatValue(game,"reb")) ? getGameStatValue(game,"reb") : "-",
 Number.isFinite(getGameStatValue(game,"ast")) ? getGameStatValue(game,"ast") : "-",
@@ -967,7 +1093,7 @@ document.getElementById("predResults").innerHTML =
 renderStats("last5", sampleLast5);
 renderStats("last10", sampleLast10);
 renderStats("season", sampleSeason);
-renderConsistency("consistency", sampleConsistency, sampleGames, sampleSeason);
+renderConsistency();
 renderStats("trends", sampleTrends);
 renderGames(sampleGames);
 updateMatchup();
