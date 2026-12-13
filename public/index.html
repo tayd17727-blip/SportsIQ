@@ -907,12 +907,13 @@ const playerKey = String(latestAnalysisData?.playerName || latestAnalysisData?.n
 const teammates = injuriesList.filter(i => i.role === "teammate_out" && i.rawName);
 if(!teammates.length) return null;
 
-const matchedGamesSet = new Set();
+const perMateSplits = [];
 
 teammates.forEach(mate => {
 const cleanName = mate.name.replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase();
 const cacheKey = playerKey + "|" + cleanName;
 const cachedDates = teammateOutGamesCache.get(cacheKey);
+const matchedGames = [];
 
 gamesList.forEach(g => {
 const gDate = String(g.date || g.game_date || "").slice(0, 10);
@@ -920,26 +921,41 @@ const outField = g.out_players ?? g.injured_teammates ?? g.teammates_out ?? g.mi
 const outText = Array.isArray(outField) ? outField.join(" ").toLowerCase() : String(outField).toLowerCase();
 
 if((outText && outText.includes(cleanName)) || (cachedDates && gDate && cachedDates.has(gDate))){
-matchedGamesSet.add(g);
+matchedGames.push(g);
 }
 });
+
+// Ignore splits that cover 0 games or 100% of the sample (season-long absence gives no contrast)
+if(!matchedGames.length || matchedGames.length >= gamesList.length) return;
+
+const vals = matchedGames.map(g => getGameStatValue(g, statKey)).filter(Number.isFinite);
+if(!vals.length) return;
+
+const mateAvg = calcMean(vals);
+const share = Number.isFinite(Number(mate.usageShare)) ? Number(mate.usageShare) : 0.5;
+const weight = Math.min(0.6, 0.25 + (vals.length * 0.07)) * share;
+perMateSplits.push({
+name: cleanName,
+gamesCount: vals.length,
+splitAvg: mateAvg,
+delta: (mateAvg - baseAvg) * weight
+});
 });
 
-const matchedVals = Array.from(matchedGamesSet)
-.map(g => getGameStatValue(g, statKey))
-.filter(Number.isFinite);
+if(!perMateSplits.length) return null;
 
-if(!matchedVals.length) return null;
-const splitAvg = calcMean(matchedVals);
-if(splitAvg === null) return null;
+const totalGames = perMateSplits.reduce((s, x) => s + x.gamesCount, 0);
+const avgSplit = calcMean(perMateSplits.map(x => x.splitAvg));
+const combinedDelta = perMateSplits.reduce((s, x) => s + x.delta, 0);
 
-const splitWeight = Math.min(0.6, 0.25 + (matchedVals.length * 0.07));
 return {
-gamesCount: matchedVals.length,
-splitAvg,
-delta: Number(((splitAvg - baseAvg) * splitWeight).toFixed(2))
+gamesCount: totalGames,
+splitAvg: Number(avgSplit.toFixed(2)),
+delta: Number(combinedDelta.toFixed(2)),
+breakdown: perMateSplits
 };
 }
+
 
 async function fetchTeammatePlayedDates(teammateName){
 const key = String(teammateName || "").trim().toLowerCase();
