@@ -445,9 +445,13 @@ function checkHealth(){
       healthBtn.addEventListener("click", checkHealth);
     }
   });
-</script>
-</body>
-</html>
+window.addEventListener("error", (event) => {
+  const box = document.createElement("pre");
+  box.style.cssText = "background:#7f1d1d;color:#fecaca;padding:12px;border-radius:8px;margin:10px;white-space:pre-wrap;font-size:12px";
+  box.textContent = "JS Error: " + event.message + " (line " + event.lineno + ")";
+  document.body.prepend(box);
+});
+
 </script>
 </body>
 </html>
