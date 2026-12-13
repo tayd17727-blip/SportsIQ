@@ -164,6 +164,28 @@ padding:10px;
 background:#f4f7fb;
 color:#071525
 }
+.injury-list{
+margin-top:10px;
+display:flex;
+flex-direction:column;
+gap:6px
+}
+.injury-chip{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:8px;
+background:#1b2940;
+border:1px solid #446496;
+border-radius:8px;
+padding:8px 10px;
+font-size:.88rem
+}
+.injury-chip button{
+padding:4px 8px;
+font-size:.8rem;
+margin:0
+}
 .stat{
 background:#263b59;
 padding:14px;
@@ -338,7 +360,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <details class="panel">
 <summary>Player vs. Opponent Matchup Analysis</summary>
 <div class="panel-body">
-<p class="note">Interactive sample matchup comparison — fictional sample figures.</p>
+<p class="note">Interactive sample matchup comparison with injury, venue, and rest adjustments.</p>
 
 <div class="two-col">
 <div class="matchup-box">
@@ -352,12 +374,26 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 
 <label for="matchupOpponent">Opponent</label>
 <select id="matchupOpponent" onchange="updateMatchup()"></select>
+
+<label for="matchupVenue">Location</label>
+<select id="matchupVenue" onchange="syncContextAndRecalc('matchup')">
+<option value="neutral">Neutral / Split</option>
+<option value="home">Home</option>
+<option value="away">Away</option>
+</select>
+
+<label for="matchupRest">Rest / Schedule Spot</label>
+<select id="matchupRest" onchange="syncContextAndRecalc('matchup')">
+<option value="normal">Standard Rest (1–2 days)</option>
+<option value="rested">Extended Rest (2+ days)</option>
+<option value="b2b">Back-to-Back (0 days rest)</option>
+</select>
 </div>
 
 <div id="matchupResults" class="matchup-box"></div>
 </div>
 
-<p class="note">Displayed matchup stats are illustrative sample data.</p>
+<p class="note">Displayed matchup stats are illustrative sample data unless live player analysis is loaded.</p>
 </div>
 </details>
 
@@ -395,11 +431,11 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <details class="panel">
 <summary>Over / Under Points Likelihood</summary>
 <div class="panel-body">
-<p class="note">Estimates how likely a player is to finish Over or Under a points threshold using past game hit rates and average/SD distribution.</p>
+<p class="note">Estimates how likely a player is to finish Over or Under a points threshold using past game hit rates, average/SD distribution, injuries, venue, rest, and opponent factors.</p>
 
 <div class="two-col">
 <div class="matchup-box">
-<h3>Points Line & Sample</h3>
+<h3>Points Line, Context & Injuries</h3>
 
 <label for="ouLine">Points Threshold (Line)</label>
 <input id="ouLine" type="number" step="0.5" min="0" value="24.5" oninput="updateOverUnder()">
@@ -414,7 +450,42 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <label for="ouOpponent">Opponent Matchup</label>
 <select id="ouOpponent" onchange="updateOverUnder()"></select>
 
-<label for="ouAdj">Matchup / Pace Adjustment (+/- pts)</label>
+<label for="ouVenue">Location</label>
+<select id="ouVenue" onchange="syncContextAndRecalc('ou')">
+<option value="neutral">Neutral / Split</option>
+<option value="home">Home</option>
+<option value="away">Away</option>
+</select>
+
+<label for="ouRest">Rest / Schedule Spot</label>
+<select id="ouRest" onchange="syncContextAndRecalc('ou')">
+<option value="normal">Standard Rest (1–2 days)</option>
+<option value="rested">Extended Rest (2+ days)</option>
+<option value="b2b">Back-to-Back (0 days rest)</option>
+</select>
+
+<label for="ouInjuryName">Injured Player Name</label>
+<input id="ouInjuryName" type="text" placeholder="e.g. Joel Embiid or Bam Adebayo" onkeydown="if(event.key==='Enter'){event.preventDefault();addInjuryEntry();}">
+
+<label for="ouInjuryRole">Injury Role & Impact</label>
+<select id="ouInjuryRole">
+<option value="teammate_out">Teammate Out (+Usage / Shots)</option>
+<option value="opp_defender_out">Opponent Defender / Rim Out (+Scoring Efficiency)</option>
+<option value="target_limited">Analyzed Player Questionable / Minutes Cap (-Volume)</option>
+</select>
+
+<label for="ouInjuryImpact">Player Impact Weight (1–10)</label>
+<input id="ouInjuryImpact" type="number" min="1" max="10" step="1" value="6">
+
+<div class="team-actions">
+<button type="button" onclick="addInjuryEntry()">Add Injury Impact</button>
+<button type="button" onclick="loadLiveInjuries()">Sync Live NBA Injuries</button>
+<button type="button" onclick="clearInjuries()">Clear Injuries</button>
+</div>
+<div id="injuryStatusNote" class="note" style="margin-top:6px"></div>
+<div id="injuryList" class="injury-list"></div>
+
+<label for="ouAdj">Manual Adjustment (+/- pts)</label>
 <input id="ouAdj" type="number" step="0.5" value="0" oninput="updateOverUnder()">
 </div>
 
@@ -426,7 +497,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <details class="panel">
 <summary>Future Predictions</summary>
 <div class="panel-body">
-<p class="note">Estimate upcoming performance using recent averages, trend momentum, and a manual adjustment.</p>
+<p class="note">Estimate upcoming performance using recent averages, injuries, venue/rest, trend momentum, and a manual adjustment.</p>
 
 <div class="two-col">
 <div class="matchup-box">
@@ -451,11 +522,18 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <label for="predBase">Baseline Average</label>
 <input id="predBase" type="number" step="0.1" value="25.8" oninput="updatePrediction()">
 
-<label for="predAdj">Matchup / Pace Adjustment (+/-)</label>
+<label for="predIncludeContext">Apply Matchup, Injuries, Venue & Rest</label>
+<select id="predIncludeContext" onchange="updatePrediction()">
+<option value="yes" selected>Yes (Include Matchup + Injuries + Context)</option>
+<option value="no">No (Baseline + Manual Adjustment Only)</option>
+</select>
+
+<label for="predAdj">Manual Adjustment (+/-)</label>
 <input id="predAdj" type="number" step="0.5" value="0" oninput="updatePrediction()">
 </div>
 
 <div id="predResults" class="matchup-box"></div>
+</div>
 </div>
 </details>
 
@@ -500,7 +578,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 
 <div class="glossary-item">
 <strong>Baseline & Adjustment</strong>
-<p class="note">In Future Predictions, Baseline is your starting per-game average and Adjustment (+/-) lets you factor in opponent defense, game pace, or rest.</p>
+<p class="note">In Future Predictions, Baseline is your starting per-game average and Adjustment (+/-) lets you factor in injuries, opponent defense, venue, rest, or game pace.</p>
 </div>
 </div>
 </div>
@@ -580,6 +658,9 @@ let latestAnalysisData = null;
 let currentGamesList = null;
 let currentSeasonAvg = null;
 let selectedConsistencyWindows = new Set([10]);
+let activeInjuries = [];
+let matchupVenueMode = "neutral";
+let matchupRestMode = "normal";
 
 const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, fg3m:3.2, fg3a:7.8, min:35.4, stl:1.4, blk:0.8, tov:2.4 };
 const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, fg3m:2.9, fg3a:7.4, min:34.8, stl:1.3, blk:0.7, tov:2.6 };
@@ -697,11 +778,201 @@ splitDelta
 };
 }
 
-function getMatchupPointsAdjustment(baseAvg, oppDefFactor = 1, paceFactor = 1, manualAdj = 0, splitDelta = 0){
+function getInjuryAdjustment(baseAvg, injuriesList = activeInjuries){
+if(!Number.isFinite(baseAvg) || !Array.isArray(injuriesList) || !injuriesList.length){
+return { delta: 0, summary: "None" };
+}
+let rawFactorShift = 0;
+const labels = [];
+
+injuriesList.forEach(item => {
+const weight = Math.min(10, Math.max(1, Number(item.impact) || 5)) / 10;
+if(item.role === "teammate_out"){
+const shift = 0.12 * weight;
+rawFactorShift += shift;
+labels.push(item.name + " (Teammate Out +" + (shift * 100).toFixed(1) + "%)");
+}else if(item.role === "opp_defender_out"){
+const shift = 0.08 * weight;
+rawFactorShift += shift;
+labels.push(item.name + " (Opp Def Out +" + (shift * 100).toFixed(1) + "%)");
+}else if(item.role === "target_limited"){
+const shift = -0.18 * weight;
+rawFactorShift += shift;
+labels.push(item.name + " (Limited " + (shift * 100).toFixed(1) + "%)");
+}
+});
+
+const cappedShift = Math.max(-0.45, Math.min(0.45, rawFactorShift));
+return {
+delta: Number((baseAvg * cappedShift).toFixed(2)),
+summary: labels.join(", ")
+};
+}
+
+function getContextFactorShift(venue = matchupVenueMode, rest = matchupRestMode){
+let factorShift = 0;
+if(venue === "home") factorShift += 0.02;
+else if(venue === "away") factorShift -= 0.02;
+
+if(rest === "rested") factorShift += 0.015;
+else if(rest === "b2b") factorShift -= 0.035;
+
+return factorShift;
+}
+
+function getMatchupPointsAdjustment(baseAvg, oppDefFactor = 1, paceFactor = 1, manualAdj = 0, splitDelta = 0, extraOptions = {}){
 if(!Number.isFinite(baseAvg)) return manualAdj;
 const combinedFactor = oppDefFactor * paceFactor;
 const autoDelta = baseAvg * (combinedFactor - 1);
-return Number((autoDelta + splitDelta + manualAdj).toFixed(2));
+const contextShift = getContextFactorShift(
+extraOptions.venue ?? matchupVenueMode,
+extraOptions.rest ?? matchupRestMode
+);
+const contextDelta = baseAvg * contextShift;
+const injuryInfo = getInjuryAdjustment(baseAvg, extraOptions.injuries ?? activeInjuries);
+return Number((autoDelta + splitDelta + contextDelta + injuryInfo.delta + manualAdj).toFixed(2));
+}
+
+function syncContextAndRecalc(source){
+const ouVenue = document.getElementById("ouVenue");
+const ouRest = document.getElementById("ouRest");
+const mVenue = document.getElementById("matchupVenue");
+const mRest = document.getElementById("matchupRest");
+
+if(source === "ou"){
+matchupVenueMode = ouVenue?.value || "neutral";
+matchupRestMode = ouRest?.value || "normal";
+if(mVenue) mVenue.value = matchupVenueMode;
+if(mRest) mRest.value = matchupRestMode;
+}else if(source === "matchup"){
+matchupVenueMode = mVenue?.value || "neutral";
+matchupRestMode = mRest?.value || "normal";
+if(ouVenue) ouVenue.value = matchupVenueMode;
+if(ouRest) ouRest.value = matchupRestMode;
+}
+
+updateOverUnder();
+updateMatchup();
+updatePrediction();
+}
+
+function renderInjuryList(){
+const listEl = document.getElementById("injuryList");
+if(!listEl) return;
+
+if(!activeInjuries.length){
+listEl.innerHTML = '<div class="note">No injury adjustments added yet.</div>';
+return;
+}
+
+const roleLabels = {
+teammate_out: "Teammate Out (+Usage)",
+opp_defender_out: "Opp Defender Out (+Eff)",
+target_limited: "Player Limited (-Vol)"
+};
+
+listEl.innerHTML = "";
+activeInjuries.forEach((inj, idx) => {
+const row = document.createElement("div");
+row.className = "injury-chip";
+
+const text = document.createElement("span");
+text.textContent = inj.name + " • " + (roleLabels[inj.role] || inj.role) + " • Weight " + inj.impact + "/10";
+
+const removeBtn = document.createElement("button");
+removeBtn.type = "button";
+removeBtn.textContent = "Remove";
+removeBtn.onclick = () => {
+activeInjuries.splice(idx, 1);
+renderInjuryList();
+updateOverUnder();
+updateMatchup();
+updatePrediction();
+};
+
+row.append(text, removeBtn);
+listEl.appendChild(row);
+});
+}
+
+function addInjuryEntry(){
+const nameInput = document.getElementById("ouInjuryName");
+const roleSelect = document.getElementById("ouInjuryRole");
+const impactInput = document.getElementById("ouInjuryImpact");
+const noteEl = document.getElementById("injuryStatusNote");
+if(!nameInput || !roleSelect || !impactInput) return;
+
+const name = nameInput.value.trim();
+if(!name){
+if(noteEl) noteEl.textContent = "Enter a player name before adding an injury adjustment.";
+return;
+}
+
+const impact = Math.min(10, Math.max(1, Number(impactInput.value) || 6));
+activeInjuries.push({
+name,
+role: roleSelect.value || "teammate_out",
+impact
+});
+nameInput.value = "";
+if(noteEl) noteEl.textContent = "Added injury impact for " + name + ".";
+renderInjuryList();
+updateOverUnder();
+updateMatchup();
+updatePrediction();
+}
+
+function clearInjuries(){
+activeInjuries = [];
+const noteEl = document.getElementById("injuryStatusNote");
+if(noteEl) noteEl.textContent = "Cleared all injury adjustments.";
+renderInjuryList();
+updateOverUnder();
+updateMatchup();
+updatePrediction();
+}
+
+async function loadLiveInjuries(){
+const noteEl = document.getElementById("injuryStatusNote");
+if(noteEl) noteEl.textContent = "Fetching live NBA injury report...";
+
+try{
+const data = await getJSON("/api/injuries/nba");
+const records = Array.isArray(data)
+? data
+: (data.injuries || data.data || data.players || []);
+
+if(!Array.isArray(records) || !records.length){
+if(noteEl) noteEl.textContent = "No live injury entries returned; add manual players above.";
+return;
+}
+
+const oppKey = document.getElementById("ouOpponent")?.value || "";
+const oppName = (ouOpponentFactors[oppKey]?.name || "").toLowerCase();
+const filtered = oppName
+? records.filter(r => String(r.team || r.team_name || r.opponent || "").toLowerCase().includes(oppName.split(" ").pop()))
+: records;
+const pickFrom = filtered.length ? filtered : records;
+
+activeInjuries = pickFrom.slice(0, 4).map(r => {
+const playerName = r.player || r.player_name || r.name || "Injured Player";
+const status = String(r.status || r.injury_status || "").toLowerCase();
+const isOpp = oppName && String(r.team || r.team_name || "").toLowerCase().includes(oppName.split(" ").pop());
+return {
+name: playerName + (r.status ? " (" + r.status + ")" : ""),
+role: isOpp ? "opp_defender_out" : "teammate_out",
+impact: status.includes("out") ? 7 : 4
+};
+});
+
+if(noteEl) noteEl.textContent = "Loaded " + activeInjuries.length + " live injury entries (adjust roles/weights as needed).";
+renderInjuryList();
+updateOverUnder();
+updateMatchup();
+updatePrediction();
+}catch(error){
+if(noteEl) noteEl.textContent = "Live injury endpoint unavailable (" + error.message + "); use manual injury inputs above.";
+}
 }
 
 function populateOpponentSelect(){
@@ -776,7 +1047,13 @@ const oppDefFactor = Number(opp.defFactor) || 1;
 const paceFactor = Number(opp.paceFactor) || 1;
 const splitInfo = getOpponentSplitStats(sourceGames, oppKey, baseMean);
 const splitDelta = splitInfo ? splitInfo.splitDelta : 0;
-const totalAdj = getMatchupPointsAdjustment(baseMean, oppDefFactor, paceFactor, manualAdj, splitDelta);
+const injuryInfo = getInjuryAdjustment(baseMean, activeInjuries);
+const contextDelta = Number((baseMean * getContextFactorShift(matchupVenueMode, matchupRestMode)).toFixed(2));
+const totalAdj = getMatchupPointsAdjustment(baseMean, oppDefFactor, paceFactor, manualAdj, splitDelta, {
+venue: matchupVenueMode,
+rest: matchupRestMode,
+injuries: activeInjuries
+});
 const adjMean = Math.max(0, baseMean + totalAdj);
 
 const sdRaw = calcSD(ptsVals);
@@ -790,6 +1067,10 @@ const shiftSign = totalAdj >= 0 ? "+" : "";
 const splitNote = splitInfo
 ? " • vs. "+escapeHTML(oppKey.toUpperCase())+" ("+splitInfo.gamesCount+"g): "+splitInfo.h2hAvg.toFixed(1)+" PPG avg (25% weight)"
 : "";
+const injNote = activeInjuries.length
+? " • Injuries ("+(injuryInfo.delta >= 0 ? "+" : "")+injuryInfo.delta.toFixed(1)+"): "+escapeHTML(injuryInfo.summary)
+: "";
+const ctxNote = " • Venue/Rest ("+(contextDelta >= 0 ? "+" : "")+contextDelta.toFixed(1)+"): "+matchupVenueMode.toUpperCase()+" / "+matchupRestMode.toUpperCase();
 
 box.innerHTML =
 "<h3>"+escapeHTML(subjectName)+" vs. "+escapeHTML(opp.name)+" • Line: "+line.toFixed(1)+" PTS</h3>"+
@@ -798,7 +1079,7 @@ box.innerHTML =
 "<p><strong>Model Likelihood (SD "+sd.toFixed(1)+"):</strong> "+
 '<span class="delta-up">Over '+modelOverPct+'%</span> • '+
 '<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
-'<p class="note">Combines hit rate, team defense/pace ('+oppDefFactor.toFixed(2)+'x / '+paceFactor.toFixed(2)+'x), manual adjustment, and normal-curve probability'+splitNote+'.</p>';
+'<p class="note">Combines hit rate, team defense/pace ('+oppDefFactor.toFixed(2)+'x / '+paceFactor.toFixed(2)+'x), injuries, venue/rest, manual adjustment, and normal-curve probability'+splitNote+injNote+ctxNote+'.</p>';
 }
 
 async function loadLiveTeamFactors(){
@@ -1163,6 +1444,7 @@ ast:data.recentTrend?.assists
 
 renderGames(gamesList);
 updateOverUnder();
+updateMatchup();
 
 }catch(error){
 document.getElementById("playerInfo").textContent =
@@ -1283,14 +1565,26 @@ away:19.8
 
 const p = players[playerKey] || players.player1;
 const o = ouOpponentFactors[opponentKey] || ouOpponentFactors.bos;
+const adjPts = getMatchupPointsAdjustment(
+p.points,
+Number(o.defFactor) || 1,
+Number(o.paceFactor) || 1,
+0,
+0,
+{ venue: matchupVenueMode, rest: matchupRestMode, injuries: activeInjuries }
+);
+const projectedPts = Math.max(0, Number((p.points + adjPts).toFixed(1)));
+const injInfo = getInjuryAdjustment(p.points, activeInjuries);
 
 box.innerHTML =
 "<h3>"+escapeHTML(p.name)+" vs. "+escapeHTML(o.name)+"</h3>"+
 "<h4>Historical Performance</h4>"+
-"<p>Points: "+p.points+" | Rebounds: "+p.rebounds+" | Assists: "+p.assists+"</p>"+
+"<p>Points: "+p.points+" (Adj: "+(adjPts >= 0 ? "+" : "")+adjPts.toFixed(1)+" → <strong>"+projectedPts+"</strong>) | Rebounds: "+p.rebounds+" | Assists: "+p.assists+"</p>"+
 "<h4>Home vs. Away</h4>"+
 "<p>Home points: "+p.home+" | Away points: "+p.away+"</p>"+
 "<p>Difference: "+(p.home - p.away).toFixed(1)+"</p>"+
+"<h4>Context & Injury Adjustments</h4>"+
+"<p>Venue: "+escapeHTML(matchupVenueMode.toUpperCase())+" | Rest: "+escapeHTML(matchupRestMode.toUpperCase())+" | Injury Shift: "+(injInfo.delta >= 0 ? "+" : "")+injInfo.delta.toFixed(1)+" PTS ("+escapeHTML(injInfo.summary)+")</p>"+
 "<h4>Opponent Profile</h4>"+
 "<p>Defensive rating: "+(o.defense ?? 5)+"/10 | Rebounding: "+(o.rebounding ?? 5)+"/10 | Def/Pace: "+(o.defFactor ?? 1).toFixed(2)+"x / "+(o.paceFactor ?? 1).toFixed(2)+"x</p>";
 }
@@ -1366,6 +1660,7 @@ if(!box || !baseInput) return;
 
 const source = document.getElementById("predSource")?.value || "custom";
 const statKey = document.getElementById("predStat")?.value || "pts";
+const includeCtx = (document.getElementById("predIncludeContext")?.value || "yes") === "yes";
 const adj = Number(document.getElementById("predAdj")?.value) || 0;
 
 if(source === "loaded" && latestAnalysisData?.availableGameAverage){
@@ -1381,7 +1676,21 @@ box.textContent = "Enter a valid baseline number.";
 return;
 }
 
-const projected = Math.max(0, base + adj);
+const oppKey = document.getElementById("ouOpponent")?.value || "neutral";
+const opp = ouOpponentFactors[oppKey] || ouOpponentFactors.neutral;
+const contextShift = includeCtx
+? getMatchupPointsAdjustment(
+base,
+Number(opp.defFactor) || 1,
+Number(opp.paceFactor) || 1,
+0,
+0,
+{ venue: matchupVenueMode, rest: matchupRestMode, injuries: activeInjuries }
+)
+: 0;
+
+const totalDelta = Number((contextShift + adj).toFixed(2));
+const projected = Math.max(0, base + totalDelta);
 const lowRange = Math.max(0, projected * 0.85).toFixed(1);
 const highRange = (projected * 1.15).toFixed(1);
 const statLabel = stats[statKey] || statKey;
@@ -1389,9 +1698,9 @@ const statLabel = stats[statKey] || statKey;
 box.innerHTML =
 "<h3>Projected "+escapeHTML(statLabel)+": "+projected.toFixed(1)+"</h3>"+
 "<p><strong>Baseline Used:</strong> "+base.toFixed(1)+"</p>"+
-"<p><strong>Adjustment:</strong> "+(adj >= 0 ? "+" : "")+adj.toFixed(1)+"</p>"+
+"<p><strong>Matchup / Injuries / Context Shift:</strong> "+(contextShift >= 0 ? "+" : "")+contextShift.toFixed(1)+" • <strong>Manual Adj:</strong> "+(adj >= 0 ? "+" : "")+adj.toFixed(1)+"</p>"+
 "<p><strong>Estimated Range:</strong> "+lowRange+" – "+highRange+"</p>"+
-'<p class="note">Estimate based on selected baseline and adjustment—not an official forecast.</p>';
+'<p class="note">Estimate based on selected baseline, injuries, context, and adjustment—not an official forecast.</p>';
 }
 
 renderStats("last5", sampleLast5, sampleSeason);
@@ -1401,6 +1710,7 @@ renderConsistency();
 renderStats("trends", sampleTrends, null);
 renderGames(sampleGames);
 populateOpponentSelect();
+renderInjuryList();
 updateMatchup();
 updatePlayerVsPlayer();
 updateOverUnder();
