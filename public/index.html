@@ -121,6 +121,23 @@ font-weight:700;
 cursor:pointer
 }
 button:disabled{opacity:.5}
+.quick-picks{
+display:flex;
+flex-wrap:wrap;
+gap:6px;
+margin-top:8px
+}
+.quick-pick-btn{
+background:#263b59;
+color:#e6f0fc;
+border:1px solid #446496;
+padding:7px 11px;
+font-size:.86rem;
+font-weight:600
+}
+.quick-pick-btn:hover{
+background:#334e75
+}
 .toggle-group{
 display:flex;
 flex-wrap:wrap;
@@ -300,8 +317,9 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 
 <section>
 <h2>Player Search</h2>
-<input id="player" placeholder="Enter player name (e.g. Maxey)" onkeydown="if(event.key==='Enter')searchPlayer()">
+<input id="player" placeholder="Enter player name (e.g. Maxey, Curry)" onkeydown="if(event.key==='Enter')searchPlayer()">
 <button type="button" onclick="searchPlayer()">Search Players</button>
+<div id="quickPlayerPicks" class="quick-picks" aria-label="Quick player suggestions for active sport"></div>
 <div id="playerResult"></div>
 </section>
 
@@ -381,10 +399,7 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 <h3>Matchup Selection</h3>
 
 <label for="matchupPlayer">Player</label>
-<select id="matchupPlayer" onchange="updateMatchup()">
-<option value="player1">Sample Player</option>
-<option value="player2">Sample Player 2</option>
-</select>
+<select id="matchupPlayer" onchange="updateMatchup()"></select>
 
 <label for="matchupOpponent">Opponent</label>
 <select id="matchupOpponent" onchange="updateMatchup()"></select>
@@ -407,20 +422,10 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 <h3>Select Players</h3>
 
 <label for="pvpPlayerA">Player A</label>
-<select id="pvpPlayerA" onchange="updatePlayerVsPlayer()">
-<option value="loaded">Loaded Player (Analysis)</option>
-<option value="player1" selected>Tyrese Maxey (Sample)</option>
-<option value="player2">Joel Embiid (Sample)</option>
-<option value="player3">Jalen Brunson (Sample)</option>
-</select>
+<select id="pvpPlayerA" onchange="updatePlayerVsPlayer()"></select>
 
 <label for="pvpPlayerB">Player B</label>
-<select id="pvpPlayerB" onchange="updatePlayerVsPlayer()">
-<option value="loaded">Loaded Player (Analysis)</option>
-<option value="player1">Tyrese Maxey (Sample)</option>
-<option value="player2" selected>Joel Embiid (Sample)</option>
-<option value="player3">Jalen Brunson (Sample)</option>
-</select>
+<select id="pvpPlayerB" onchange="updatePlayerVsPlayer()"></select>
 </div>
 
 <div id="pvpResults" class="matchup-box"></div>
@@ -475,14 +480,7 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 </select>
 
 <label for="predStat">Stat Category</label>
-<select id="predStat" onchange="updatePrediction()">
-<option value="pts" selected>Points</option>
-<option value="reb">Rebounds</option>
-<option value="ast">Assists</option>
-<option value="fg3m">3-Pointers</option>
-<option value="fg3a">3-Point Attempts</option>
-<option value="min">Minutes</option>
-</select>
+<select id="predStat" onchange="updatePrediction()"></select>
 
 <label for="predBase">Baseline Average</label>
 <input id="predBase" type="number" step="0.1" value="25.8" oninput="updatePrediction()">
@@ -492,6 +490,7 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 </div>
 
 <div id="predResults" class="matchup-box"></div>
+</div>
 </div>
 </details>
 
@@ -582,11 +581,15 @@ let activeSport = "nba";
 const sportConfigs = {
 nba: {
 label: "NBA",
-teamPlaceholder: "Enter a team name (e.g. 76ers, Lakers)",
-playerPlaceholder: "Enter player name (e.g. Maxey)",
+teamPlaceholder: "Enter an NBA team (e.g. Warriors, Lakers, 76ers)",
+playerPlaceholder: "Enter an NBA player (e.g. Curry, Doncic, Maxey)",
 defaultOpp: "bos",
+defaultLine: "26.5",
+defaultBase: "27.4",
 injuryEndpoint: "/api/injuries/nba",
 teamFactorsEndpoint: "/api/nba/team-factors",
+leagueTokens: ["nba", "basketball", "wnba", "g league"],
+teamTokens: ["celtics", "nets", "knicks", "76ers", "sixers", "raptors", "bulls", "cavaliers", "pistons", "pacers", "bucks", "hawks", "hornets", "heat", "magic", "wizards", "nuggets", "timberwolves", "thunder", "trail blazers", "blazers", "jazz", "warriors", "clippers", "lakers", "suns", "kings", "mavericks", "rockets", "grizzlies", "pelicans", "spurs"],
 stats: {
 pts:"Points",
 reb:"Rebounds",
@@ -631,15 +634,42 @@ sas: { name: "San Antonio Spurs", defFactor: 0.97, paceFactor: 1.01, defense: 8,
 tor: { name: "Toronto Raptors", defFactor: 1.01, paceFactor: 1.00, defense: 5, rebounding: 6 },
 uta: { name: "Utah Jazz", defFactor: 1.03, paceFactor: 1.00, defense: 4, rebounding: 6 },
 was: { name: "Washington Wizards", defFactor: 1.03, paceFactor: 1.01, defense: 4, rebounding: 5 }
+},
+players: [
+{ id: "nba-curry", name: "Stephen Curry", team_name: "Golden State Warriors", team_id: "gsw", league_name: "NBA", sport: "nba" },
+{ id: "nba-doncic", name: "Luka Dončić", team_name: "Los Angeles Lakers", team_id: "lal", league_name: "NBA", sport: "nba" },
+{ id: "nba-maxey", name: "Tyrese Maxey", team_name: "Philadelphia 76ers", team_id: "phi", league_name: "NBA", sport: "nba" },
+{ id: "nba-wembanyama", name: "Victor Wembanyama", team_name: "San Antonio Spurs", team_id: "sas", league_name: "NBA", sport: "nba" }
+],
+sampleGames: [
+{ date:"2026-12-10", opponent:"BOS", min:35, pts:31, reb:5, ast:7, fg3m:6, fg3a:13, stl:2, blk:0, tov:3 },
+{ date:"2026-12-08", opponent:"LAL", min:34, pts:28, reb:4, ast:6, fg3m:5, fg3a:12, stl:1, blk:0, tov:2 },
+{ date:"2026-12-06", opponent:"DEN", min:36, pts:29, reb:6, ast:5, fg3m:5, fg3a:11, stl:1, blk:1, tov:3 },
+{ date:"2026-12-04", opponent:"PHX", min:33, pts:24, reb:4, ast:6, fg3m:4, fg3a:10, stl:2, blk:0, tov:2 },
+{ date:"2026-12-02", opponent:"OKC", min:35, pts:25, reb:5, ast:7, fg3m:4, fg3a:12, stl:1, blk:0, tov:4 },
+{ date:"2026-11-30", opponent:"MIN", min:34, pts:27, reb:6, ast:6, fg3m:5, fg3a:11, stl:1, blk:0, tov:2 },
+{ date:"2026-11-28", opponent:"NYK", min:35, pts:26, reb:4, ast:8, fg3m:4, fg3a:10, stl:2, blk:0, tov:3 },
+{ date:"2026-11-25", opponent:"MIL", min:33, pts:23, reb:5, ast:5, fg3m:3, fg3a:9, stl:1, blk:1, tov:2 },
+{ date:"2026-11-23", opponent:"DAL", min:36, pts:33, reb:7, ast:6, fg3m:6, fg3a:14, stl:1, blk:0, tov:3 },
+{ date:"2026-11-20", opponent:"HOU", min:34, pts:24, reb:4, ast:5, fg3m:4, fg3a:11, stl:0, blk:0, tov:2 }
+],
+pvpPool: {
+player1:{ name:"Stephen Curry", pts:27.4, reb:4.9, ast:6.2, fg3m:4.6 },
+player2:{ name:"Luka Dončić", pts:33.5, reb:8.6, ast:8.4, fg3m:4.2 },
+player3:{ name:"Tyrese Maxey", pts:25.1, reb:3.7, ast:6.6, fg3m:3.1 }
 }
 },
 nfl: {
 label: "NFL",
-teamPlaceholder: "Enter an NFL team (e.g. Eagles, Chiefs)",
-playerPlaceholder: "Enter an NFL player (e.g. Hurts, Mahomes)",
+teamPlaceholder: "Enter an NFL team (e.g. Chiefs, Eagles, Bills)",
+playerPlaceholder: "Enter an NFL player (e.g. Mahomes, Hurts, Lamb)",
 defaultOpp: "kc",
+defaultLine: "24.5",
+defaultBase: "24.8",
 injuryEndpoint: "/api/injuries/nfl",
 teamFactorsEndpoint: "/api/nfl/team-factors",
+leagueTokens: ["nfl", "football", "afc", "nfc"],
+teamTokens: ["bills", "dolphins", "patriots", "jets", "ravens", "bengals", "browns", "steelers", "texans", "colts", "jaguars", "titans", "broncos", "chiefs", "raiders", "chargers", "cowboys", "giants", "eagles", "commanders", "bears", "lions", "packers", "vikings", "falcons", "panthers", "saints", "buccaneers", "cardinals", "rams", "49ers", "seahawks"],
 stats: {
 pts:"Fantasy / Score Pts",
 yds:"Yards",
@@ -657,15 +687,40 @@ phi: { name: "Philadelphia Eagles", defFactor: 0.97, paceFactor: 1.00, defense: 
 sf: { name: "San Francisco 49ers", defFactor: 0.96, paceFactor: 1.00, defense: 8, rebounding: 7 },
 det: { name: "Detroit Lions", defFactor: 0.99, paceFactor: 1.03, defense: 6, rebounding: 7 },
 bal: { name: "Baltimore Ravens", defFactor: 0.96, paceFactor: 1.01, defense: 8, rebounding: 7 }
+},
+players: [
+{ id: "nfl-mahomes", name: "Patrick Mahomes", team_name: "Kansas City Chiefs", team_id: "kc", league_name: "NFL", sport: "nfl" },
+{ id: "nfl-hurts", name: "Jalen Hurts", team_name: "Philadelphia Eagles", team_id: "phi", league_name: "NFL", sport: "nfl" },
+{ id: "nfl-burrow", name: "Joe Burrow", team_name: "Cincinnati Bengals", team_id: "cin", league_name: "NFL", sport: "nfl" },
+{ id: "nfl-lamb", name: "CeeDee Lamb", team_name: "Dallas Cowboys", team_id: "dal", league_name: "NFL", sport: "nfl" }
+],
+sampleGames: [
+{ date:"2026-12-07", opponent:"BUF", pts:26.4, yds:312, td:3, rec:0, att:38, tov:1 },
+{ date:"2026-11-29", opponent:"BAL", pts:22.1, yds:274, td:2, rec:0, att:35, tov:1 },
+{ date:"2026-11-22", opponent:"DET", pts:28.8, yds:338, td:3, rec:0, att:41, tov:0 },
+{ date:"2026-11-15", opponent:"SF", pts:21.5, yds:259, td:2, rec:0, att:33, tov:1 },
+{ date:"2026-11-08", opponent:"PHI", pts:25.2, yds:295, td:2, rec:0, att:36, tov:0 },
+{ date:"2026-11-01", opponent:"BUF", pts:24.0, yds:288, td:2, rec:0, att:37, tov:1 },
+{ date:"2026-10-25", opponent:"SF", pts:27.6, yds:321, td:3, rec:0, att:39, tov:0 },
+{ date:"2026-10-18", opponent:"BAL", pts:23.4, yds:281, td:2, rec:0, att:34, tov:1 }
+],
+pvpPool: {
+player1:{ name:"Patrick Mahomes", pts:25.1, yds:299.5, td:2.4, rec:0 },
+player2:{ name:"Jalen Hurts", pts:24.6, yds:264.0, td:2.2, rec:0 },
+player3:{ name:"CeeDee Lamb", pts:18.9, yds:98.4, td:0.7, rec:7.4 }
 }
 },
 mlb: {
 label: "MLB",
-teamPlaceholder: "Enter an MLB team (e.g. Phillies, Dodgers)",
-playerPlaceholder: "Enter an MLB player (e.g. Harper, Ohtani)",
+teamPlaceholder: "Enter an MLB team (e.g. Dodgers, Yankees, Phillies)",
+playerPlaceholder: "Enter an MLB player (e.g. Ohtani, Harper, Judge)",
 defaultOpp: "lad",
+defaultLine: "2.5",
+defaultBase: "2.6",
 injuryEndpoint: "/api/injuries/mlb",
 teamFactorsEndpoint: "/api/mlb/team-factors",
+leagueTokens: ["mlb", "baseball", "al", "nl"],
+teamTokens: ["orioles", "red sox", "yankees", "rays", "blue jays", "white sox", "guardians", "tigers", "royals", "twins", "astros", "angels", "athletics", "mariners", "rangers", "braves", "marlins", "mets", "phillies", "nationals", "cubs", "reds", "brewers", "pirates", "cardinals", "diamondbacks", "rockies", "dodgers", "padres", "giants"],
 stats: {
 pts:"Total Bases / Pts",
 h:"Hits",
@@ -681,15 +736,38 @@ lad: { name: "Los Angeles Dodgers", defFactor: 0.96, paceFactor: 1.02, defense: 
 nyy: { name: "New York Yankees", defFactor: 0.97, paceFactor: 1.01, defense: 7, rebounding: 7 },
 phi: { name: "Philadelphia Phillies", defFactor: 0.97, paceFactor: 1.01, defense: 7, rebounding: 7 },
 atl: { name: "Atlanta Braves", defFactor: 0.98, paceFactor: 1.00, defense: 7, rebounding: 6 }
+},
+players: [
+{ id: "mlb-ohtani", name: "Shohei Ohtani", team_name: "Los Angeles Dodgers", team_id: "lad", league_name: "MLB", sport: "mlb" },
+{ id: "mlb-harper", name: "Bryce Harper", team_name: "Philadelphia Phillies", team_id: "phi", league_name: "MLB", sport: "mlb" },
+{ id: "mlb-judge", name: "Aaron Judge", team_name: "New York Yankees", team_id: "nyy", league_name: "MLB", sport: "mlb" },
+{ id: "mlb-acuna", name: "Ronald Acuña Jr.", team_name: "Atlanta Braves", team_id: "atl", league_name: "MLB", sport: "mlb" }
+],
+sampleGames: [
+{ date:"2026-09-20", opponent:"LAD", pts:4, h:2, hr:1, rbi:2, bb:1, so:1 },
+{ date:"2026-09-19", opponent:"NYY", pts:2, h:1, hr:0, rbi:1, bb:1, so:2 },
+{ date:"2026-09-18", opponent:"ATL", pts:5, h:3, hr:1, rbi:3, bb:0, so:1 },
+{ date:"2026-09-17", opponent:"LAD", pts:1, h:1, hr:0, rbi:0, bb:1, so:2 },
+{ date:"2026-09-16", opponent:"NYY", pts:3, h:2, hr:0, rbi:1, bb:0, so:1 },
+{ date:"2026-09-15", opponent:"ATL", pts:2, h:1, hr:0, rbi:2, bb:1, so:1 }
+],
+pvpPool: {
+player1:{ name:"Shohei Ohtani", pts:3.2, h:1.5, hr:0.4, rbi:1.2 },
+player2:{ name:"Bryce Harper", pts:2.7, h:1.3, hr:0.3, rbi:1.0 },
+player3:{ name:"Aaron Judge", pts:3.1, h:1.4, hr:0.4, rbi:1.3 }
 }
 },
 nhl: {
 label: "NHL",
-teamPlaceholder: "Enter an NHL team (e.g. Flyers, Oilers)",
-playerPlaceholder: "Enter an NHL player (e.g. McDavid, Konecny)",
+teamPlaceholder: "Enter an NHL team (e.g. Oilers, Panthers, Avalanche)",
+playerPlaceholder: "Enter an NHL player (e.g. McDavid, MacKinnon, Matthews)",
 defaultOpp: "edm",
+defaultLine: "1.5",
+defaultBase: "1.7",
 injuryEndpoint: "/api/injuries/nhl",
 teamFactorsEndpoint: "/api/nhl/team-factors",
+leagueTokens: ["nhl", "hockey"],
+teamTokens: ["bruins", "sabres", "red wings", "panthers", "canadiens", "senators", "lightning", "maple leafs", "hurricanes", "blue jackets", "devils", "islanders", "rangers", "flyers", "penguins", "capitals", "blackhawks", "avalanche", "stars", "wild", "predators", "blues", "jets", "utah", "ducks", "flames", "oilers", "kings", "sharks", "kraken", "canucks", "golden knights"],
 stats: {
 pts:"Points (G+A)",
 g:"Goals",
@@ -705,6 +783,25 @@ edm: { name: "Edmonton Oilers", defFactor: 0.97, paceFactor: 1.03, defense: 7, r
 fla: { name: "Florida Panthers", defFactor: 0.96, paceFactor: 1.01, defense: 8, rebounding: 8 },
 col: { name: "Colorado Avalanche", defFactor: 0.98, paceFactor: 1.02, defense: 7, rebounding: 7 },
 bos: { name: "Boston Bruins", defFactor: 0.97, paceFactor: 0.99, defense: 8, rebounding: 7 }
+},
+players: [
+{ id: "nhl-mcdavid", name: "Connor McDavid", team_name: "Edmonton Oilers", team_id: "edm", league_name: "NHL", sport: "nhl" },
+{ id: "nhl-mackinnon", name: "Nathan MacKinnon", team_name: "Colorado Avalanche", team_id: "col", league_name: "NHL", sport: "nhl" },
+{ id: "nhl-matthews", name: "Auston Matthews", team_name: "Toronto Maple Leafs", team_id: "tor", league_name: "NHL", sport: "nhl" },
+{ id: "nhl-kucherov", name: "Nikita Kucherov", team_name: "Tampa Bay Lightning", team_id: "tbl", league_name: "NHL", sport: "nhl" }
+],
+sampleGames: [
+{ date:"2026-12-10", opponent:"EDM", pts:2, g:1, a:1, sog:5, blk:1, pim:0 },
+{ date:"2026-12-08", opponent:"FLA", pts:1, g:0, a:1, sog:4, blk:0, pim:2 },
+{ date:"2026-12-06", opponent:"COL", pts:3, g:1, a:2, sog:6, blk:1, pim:0 },
+{ date:"2026-12-04", opponent:"BOS", pts:1, g:1, a:0, sog:3, blk:2, pim:0 },
+{ date:"2026-12-02", opponent:"EDM", pts:2, g:0, a:2, sog:5, blk:0, pim:2 },
+{ date:"2026-11-30", opponent:"FLA", pts:2, g:1, a:1, sog:4, blk:1, pim:0 }
+],
+pvpPool: {
+player1:{ name:"Connor McDavid", pts:1.7, g:0.6, a:1.1, sog:4.5 },
+player2:{ name:"Nathan MacKinnon", pts:1.6, g:0.7, a:0.9, sog:4.8 },
+player3:{ name:"Auston Matthews", pts:1.4, g:0.8, a:0.6, sog:4.6 }
 }
 }
 };
@@ -754,6 +851,80 @@ return String(value ?? "").replace(/[&<>"']/g,char=>({
 '"':"&quot;",
 "'":"&#39;"
 })[char]);
+}
+
+function normalizeText(str){
+return String(str ?? "")
+.toLowerCase()
+.normalize("NFD")
+.replace(/[\u0300-\u036f]/g, "")
+.trim();
+}
+
+function inferPlayerSport(player){
+if(!player || typeof player !== "object") return null;
+const explicit = normalizeText(player.sport || player.league || player.league_name || "");
+for(const [sportKey, cfg] of Object.entries(sportConfigs)){
+if(explicit === sportKey) return sportKey;
+if(cfg.leagueTokens.some(tok => explicit.includes(tok))) return sportKey;
+}
+
+const teamText = normalizeText(player.team_name || player.team?.name || player.team || "");
+for(const [sportKey, cfg] of Object.entries(sportConfigs)){
+if(cfg.teamTokens.some(tok => teamText.includes(tok))) return sportKey;
+}
+
+const idText = normalizeText(player.id || player.player_id || "");
+for(const sportKey of Object.keys(sportConfigs)){
+if(idText.startsWith(sportKey + "-")) return sportKey;
+}
+
+return null;
+}
+
+function matchesActiveSport(player, sportKey = activeSport){
+const inferred = inferPlayerSport(player);
+if(inferred) return inferred === sportKey;
+// If the API returned a player record with no league/team metadata at all, keep it only when it has no explicit other-sport tag
+return !player?.sport && !player?.league && !player?.league_name;
+}
+
+function renderQuickPlayerPicks(){
+const container = document.getElementById("quickPlayerPicks");
+if(!container) return;
+const cfg = sportConfigs[activeSport] || sportConfigs.nba;
+const list = cfg.players || [];
+container.innerHTML = "";
+list.forEach(p => {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.className = "quick-pick-btn";
+btn.textContent = p.name + " (" + p.team_name.split(" ").pop() + ")";
+btn.onclick = () => loadAnalysis(p);
+container.appendChild(btn);
+});
+}
+
+function syncMatchupAndPvpSelectors(){
+const cfg = sportConfigs[activeSport] || sportConfigs.nba;
+const pool = cfg.pvpPool || sportConfigs.nba.pvpPool;
+
+const matchupSelect = document.getElementById("matchupPlayer");
+if(matchupSelect){
+matchupSelect.innerHTML =
+'<option value="player1">' + escapeHTML(pool.player1.name) + ' (Sample)</option>' +
+'<option value="player2">' + escapeHTML(pool.player2.name) + ' (Sample)</option>';
+}
+
+["pvpPlayerA", "pvpPlayerB"].forEach((selId, idx) => {
+const sel = document.getElementById(selId);
+if(!sel) return;
+sel.innerHTML =
+'<option value="loaded">Loaded Player (Analysis)</option>' +
+'<option value="player1"' + (idx === 0 ? " selected" : "") + '>' + escapeHTML(pool.player1.name) + ' (Sample)</option>' +
+'<option value="player2"' + (idx === 1 ? " selected" : "") + '>' + escapeHTML(pool.player2.name) + ' (Sample)</option>' +
+'<option value="player3">' + escapeHTML(pool.player3.name) + ' (Sample)</option>';
+});
 }
 
 function parseMinutesOrNumber(val){
@@ -923,9 +1094,18 @@ if(teamInput) teamInput.placeholder = cfg.teamPlaceholder;
 const playerInput = document.getElementById("player");
 if(playerInput) playerInput.placeholder = cfg.playerPlaceholder;
 
+const ouLine = document.getElementById("ouLine");
+if(ouLine) ouLine.value = cfg.defaultLine;
+
+const predBase = document.getElementById("predBase");
+if(predBase) predBase.value = cfg.defaultBase;
+
+const playerResult = document.getElementById("playerResult");
+if(playerResult) playerResult.innerHTML = "";
+
 latestAnalysisData = null;
-currentGamesList = null;
-currentSeasonAvg = null;
+currentGamesList = cfg.sampleGames;
+currentSeasonAvg = computeWindowMapFromGames(cfg.sampleGames);
 liveInjuryRecords = [];
 teammateLogCache.clear();
 teammateOutGamesCache.clear();
@@ -939,18 +1119,23 @@ source: "tab-default"
 };
 
 document.getElementById("playerInfo").innerHTML =
-'<p class="note">Showing ' + escapeHTML(cfg.label) + ' sample preview data. Search and select a player above to load live stats and game logs.</p>';
+'<p class="note">Showing ' + escapeHTML(cfg.label) + ' sample preview data. Pick a player above or search to load stats and game logs.</p>';
 document.getElementById("teammateSplits").innerHTML =
 '<p class="note">Load a ' + escapeHTML(cfg.label) + ' player to see historical splits when injured teammates were out.</p>';
 
+renderQuickPlayerPicks();
+syncMatchupAndPvpSelectors();
 syncPredictionStatOptions();
 populateOpponentSelect();
-renderStats("last5", sampleLast5, sampleSeason);
-renderStats("last10", sampleLast10, sampleSeason);
-renderStats("season", sampleSeason, null);
+
+const last5Map = computeWindowMapFromGames(cfg.sampleGames, 5);
+const last10Map = computeWindowMapFromGames(cfg.sampleGames, 10);
+renderStats("last5", last5Map, currentSeasonAvg);
+renderStats("last10", last10Map, currentSeasonAvg);
+renderStats("season", currentSeasonAvg, null);
 renderConsistency();
-renderStats("trends", sampleTrends, null);
-renderGames(sampleGames);
+renderStats("trends", { pts:1.2, reb:-0.4, ast:0.3 }, null);
+renderGames(cfg.sampleGames);
 updateMatchup();
 updatePlayerVsPlayer();
 updateOverUnder();
@@ -1002,7 +1187,7 @@ return parseUpcomingEvent(directNext, player?.team_name, gamesList);
 }
 
 const teamId = player?.team_id || player?.team?.id || analysisData?.team_id;
-if(teamId){
+if(teamId && activeSport === "nba"){
 try{
 const nextData = await getJSON("/api/team/" + encodeURIComponent(teamId) + "/next");
 const events = nextData.results || nextData.events || nextData.games || nextData.data || [];
@@ -1111,7 +1296,15 @@ reb: { teammate_out: 0.07, opp_defender_out: 0.10 },
 min: { teammate_out: 0.11, opp_defender_out: 0.02 },
 stl: { teammate_out: 0.06, opp_defender_out: 0.05 },
 blk: { teammate_out: 0.05, opp_defender_out: 0.06 },
-tov: { teammate_out: 0.12, opp_defender_out: 0.04 }
+tov: { teammate_out: 0.12, opp_defender_out: 0.04 },
+yds: { teammate_out: 0.10, opp_defender_out: 0.07 },
+td: { teammate_out: 0.12, opp_defender_out: 0.06 },
+h: { teammate_out: 0.08, opp_defender_out: 0.06 },
+hr: { teammate_out: 0.09, opp_defender_out: 0.06 },
+rbi: { teammate_out: 0.10, opp_defender_out: 0.05 },
+g: { teammate_out: 0.11, opp_defender_out: 0.06 },
+a: { teammate_out: 0.13, opp_defender_out: 0.05 },
+sog: { teammate_out: 0.10, opp_defender_out: 0.06 }
 };
 const statCfg = weightsByStat[key] || weightsByStat.pts;
 return statCfg[role] ?? 0.08;
@@ -1183,7 +1376,8 @@ if(teammateLogCache.has(key)) return teammateLogCache.get(key);
 
 try{
 const searchRes = await getJSON("/api/bigballs-player-search?name=" + encodeURIComponent(teammateName) + "&sport=" + encodeURIComponent(activeSport));
-const players = Array.isArray(searchRes) ? searchRes : (searchRes.data || searchRes.players || []);
+const players = (Array.isArray(searchRes) ? searchRes : (searchRes.data || searchRes.players || []))
+.filter(p => matchesActiveSport(p, activeSport));
 const match = players.find(p => String(p.name || p.full_name || "").toLowerCase() === key) || players[0];
 const id = match?.id || match?.player_id;
 if(!id){
@@ -1279,7 +1473,7 @@ return '<div><strong>' + (stats[k] || k).toUpperCase() + ':</strong> ' + outAvg.
 
 const gameDates = withoutGames
 .slice(0, 5)
-.map(g => escapeHTML(String(g.date || g.game_date || "").slice(0, 10)) + ' (' + getGameStatValue(g, "pts") + 'p/' + getGameStatValue(g, "reb") + 'r/' + getGameStatValue(g, "ast") + 'a)')
+.map(g => escapeHTML(String(g.date || g.game_date || "").slice(0, 10)) + ' (' + getGameStatValue(g, "pts") + ' pts)')
 .join(", ");
 
 cards.push(
@@ -1440,7 +1634,7 @@ return;
 
 const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
 ? currentGamesList
-: sampleGames;
+: (sportConfigs[activeSport]?.sampleGames || sampleGames);
 const games = sampleMode === "all"
 ? sourceGames
 : sourceGames.slice(0, Number(sampleMode));
@@ -1491,10 +1685,10 @@ const z = (line - adjMean) / sd;
 const modelUnderPct = (normalCDF(z) * 100).toFixed(1);
 const modelOverPct = (100 - Number(modelUnderPct)).toFixed(1);
 
-const subjectName = latestAnalysisData?.playerName || "Sample Player";
+const subjectName = latestAnalysisData?.playerName || (sportConfigs[activeSport]?.label + " Sample Player");
 const shiftSign = totalAdj >= 0 ? "+" : "";
 const splitNote = splitInfo
-? " • vs. "+escapeHTML(oppKey.toUpperCase())+" ("+splitInfo.gamesCount+"g): "+splitInfo.h2hAvg.toFixed(1)+" PPG avg (25% weight)"
+? " • vs. "+escapeHTML(oppKey.toUpperCase())+" ("+splitInfo.gamesCount+"g): "+splitInfo.h2hAvg.toFixed(1)+" avg (25% weight)"
 : "";
 const injNote = autoInjuries.length
 ? " • Auto Injuries ("+(injuryInfo.delta >= 0 ? "+" : "")+injuryInfo.delta.toFixed(1)+"): "+escapeHTML(injuryInfo.summary)
@@ -1515,7 +1709,8 @@ box.innerHTML = '<p class="note">Could not calculate Over/Under: '+escapeHTML(er
 }
 
 async function loadLiveTeamFactors(){
-const endpoint = sportConfigs[activeSport]?.teamFactorsEndpoint || "/api/nba/team-factors";
+const endpoint = sportConfigs[activeSport]?.teamFactorsEndpoint;
+if(!endpoint) return;
 try{
 const data = await getJSON(endpoint);
 const incoming = data?.factors || data?.data || {};
@@ -1542,7 +1737,8 @@ updatePrediction();
 }
 
 async function loadLiveInjuriesAutomatic(){
-const endpoint = sportConfigs[activeSport]?.injuryEndpoint || "/api/injuries/nba";
+const endpoint = sportConfigs[activeSport]?.injuryEndpoint;
+if(!endpoint) return;
 try{
 const data = await getJSON(endpoint);
 const records = Array.isArray(data)
@@ -1608,7 +1804,7 @@ renderConsistency();
 function getGamesForWindow(win){
 const sourceGames = Array.isArray(currentGamesList) && currentGamesList.length
 ? currentGamesList
-: sampleGames;
+: (sportConfigs[activeSport]?.sampleGames || sampleGames);
 if(win === "all") return sourceGames;
 return sourceGames.slice(0, Number(win));
 }
@@ -1764,9 +1960,9 @@ try{
 const data = await getJSON("/api/team/"+encodeURIComponent(teamId)+"/"+encodeURIComponent(type)+"?sport="+encodeURIComponent(activeSport));
 
 if(type==="players"){
-const roster = data.player || [];
+const roster = (data.player || []).filter(p => matchesActiveSport(p, activeSport));
 if(!roster.length){
-box.textContent = "No roster data available.";
+box.textContent = "No " + (sportConfigs[activeSport]?.label || "") + " roster data available.";
 return;
 }
 box.innerHTML = "";
@@ -1806,101 +2002,151 @@ box.textContent = "Error: "+error.message;
 }
 }
 
+function getSportLocalPlayers(query){
+const qNorm = normalizeText(query);
+const pool = sportConfigs[activeSport]?.players || [];
+if(!qNorm) return pool;
+return pool.filter(p =>
+normalizeText(p.name).includes(qNorm) ||
+normalizeText(p.team_name).includes(qNorm) ||
+normalizeText(p.league_name).includes(qNorm)
+);
+}
+
 async function searchPlayer(){
 const q = document.getElementById("player").value.trim();
 const result = document.getElementById("playerResult");
+const cfg = sportConfigs[activeSport] || sportConfigs.nba;
 
 if(!q){
-result.textContent = "Enter a player name first.";
+result.innerHTML = '<p class="note">Showing ' + escapeHTML(cfg.label) + ' players:</p>';
+renderPlayerButtons(cfg.players || []);
 return;
 }
 
-result.textContent = "Searching BigBallsData...";
+result.textContent = "Searching " + cfg.label + " players...";
 
+let apiPlayers = [];
 try{
 const response = await getJSON(
 "/api/bigballs-player-search?name="+encodeURIComponent(q)+"&sport="+encodeURIComponent(activeSport)
 );
-
-const players = Array.isArray(response)
+const rawList = Array.isArray(response)
 ? response
 : (response.data || response.players || []);
+apiPlayers = rawList.filter(p => matchesActiveSport(p, activeSport));
+}catch{
+apiPlayers = [];
+}
 
-if(!players.length){
-result.textContent = "No players found.";
+const localMatches = getSportLocalPlayers(q);
+const merged = [];
+const seenKeys = new Set();
+
+[...apiPlayers, ...localMatches].forEach(p => {
+const key = normalizeText(p.name || p.full_name || "") + "|" + normalizeText(p.team_name || p.team?.name || "");
+if(!key || seenKeys.has(key)) return;
+seenKeys.add(key);
+merged.push(Object.assign({}, p, { sport: activeSport, league_name: p.league_name || cfg.label }));
+});
+
+if(!merged.length){
+result.textContent = "No " + cfg.label + " players found matching \"" + q + "\".";
 return;
 }
 
+renderPlayerButtons(merged);
+}
+
+function renderPlayerButtons(players){
+const result = document.getElementById("playerResult");
+if(!result) return;
 result.innerHTML = "";
 
 players.forEach(player=>{
-const id = player.id || player.player_id;
+const id = player.id || player.player_id || ("local-" + normalizeText(player.name));
 const name = player.name || player.full_name || [player.first_name, player.last_name].filter(Boolean).join(" ") || "Player";
 const teamName = player.team_name || player.team?.name || "Unknown team";
 const teamId = player.team_id || player.team?.id || "";
+const leagueName = player.league_name || sportConfigs[activeSport]?.label || "";
 
 const button = document.createElement("button");
 button.type = "button";
-button.textContent = name+" — "+teamName;
+button.textContent = name+" — "+teamName+(leagueName ? " ("+leagueName+")" : "");
 button.style.display = "block";
 button.style.width = "100%";
 button.style.textAlign = "left";
-button.onclick = ()=>loadAnalysis({ id, name, team_name: teamName, team_id: teamId, league_name: player.league_name || "" });
+button.onclick = ()=>loadAnalysis({ id, name, team_name: teamName, team_id: teamId, league_name: leagueName, sport: activeSport });
 result.appendChild(button);
 });
-
-}catch(error){
-result.textContent = "Player search failed: "+error.message;
-}
 }
 
 async function loadAnalysis(player){
+const cfg = sportConfigs[activeSport] || sportConfigs.nba;
 const section = document.getElementById("analysisSection");
 section.open = true;
 
 document.getElementById("playerInfo").textContent =
-"Loading analysis for "+player.name+"...";
+"Loading " + cfg.label + " analysis for "+player.name+"...";
 
 ["last5","last10","season","trends","games"]
 .forEach(id=>{
 document.getElementById(id).innerHTML = "";
 });
 
+let data = null;
+let gamesList = [];
+
 try{
-const data = await getJSON(
+data = await getJSON(
 "/api/player/"+encodeURIComponent(player.id)+"/analysis?sport="+encodeURIComponent(activeSport)
 );
+const logs = await getJSON(
+"/api/player/"+encodeURIComponent(player.id)+"/gamelog?sport="+encodeURIComponent(activeSport)
+);
+gamesList = data.games || logs.data || logs.games || [];
+}catch{
+data = null;
+gamesList = [];
+}
 
-latestAnalysisData = Object.assign({}, data, { playerName: player.name, team_name: player.team_name || data.team_name || "", sport: activeSport });
+if(!Array.isArray(gamesList) || !gamesList.length){
+gamesList = cfg.sampleGames || sampleGames;
+}
+
+const avgMap = data?.availableGameAverage || computeWindowMapFromGames(gamesList);
+const last5Map = data?.last5 || computeWindowMapFromGames(gamesList, 5);
+const last10Map = data?.last10 || computeWindowMapFromGames(gamesList, 10);
+
+latestAnalysisData = Object.assign(
+{},
+data || {},
+{
+playerName: player.name,
+team_name: player.team_name || data?.team_name || "",
+sport: activeSport,
+availableGameAverage: avgMap
+}
+);
+currentGamesList = gamesList;
+currentSeasonAvg = avgMap;
 
 document.getElementById("playerInfo").innerHTML =
 "<h3>"+escapeHTML(player.name)+"</h3>"+
 "<p>"+escapeHTML(player.team_name || "")+
-(player.league_name ? " | "+escapeHTML(player.league_name) : " | "+escapeHTML(sportConfigs[activeSport]?.label || ""))+"</p>"+
-"<p>Games analyzed: "+escapeHTML(data.gamesAnalyzed ?? "-")+"</p>";
-
-const logs = await getJSON(
-"/api/player/"+encodeURIComponent(player.id)+"/gamelog?sport="+encodeURIComponent(activeSport)
-);
-const gamesList = data.games || logs.data || logs.games || [];
-currentGamesList = gamesList;
-
-const avgMap = data.availableGameAverage || computeWindowMapFromGames(gamesList);
-currentSeasonAvg = avgMap;
-
-const last5Map = data.last5 || computeWindowMapFromGames(gamesList, 5);
-const last10Map = data.last10 || computeWindowMapFromGames(gamesList, 10);
+" | "+escapeHTML(player.league_name || cfg.label)+"</p>"+
+"<p>Games analyzed: "+escapeHTML(data?.gamesAnalyzed ?? gamesList.length)+"</p>";
 
 renderStats("last5", last5Map, avgMap);
 renderStats("last10", last10Map, avgMap);
 renderStats("season", avgMap, null);
 renderConsistency();
 
-renderStats("trends",{
-pts:data.recentTrend?.points,
-reb:data.recentTrend?.rebounds,
-ast:data.recentTrend?.assists
-}, null);
+const trendObj = {};
+statOrder.slice(0, 3).forEach(k => {
+trendObj[k] = data?.recentTrend?.[k] ?? Number(((last5Map[k] ?? 0) - (avgMap[k] ?? 0)).toFixed(2));
+});
+renderStats("trends", trendObj, null);
 
 renderGames(gamesList);
 renderTeammateOutSplits();
@@ -1916,12 +2162,6 @@ updatePrediction();
 updateOverUnder();
 updateMatchup();
 if(typeof renderFullInjuryDebug === "function") renderFullInjuryDebug();
-
-}catch(error){
-document.getElementById("playerInfo").textContent =
-"Analysis error: "+error.message;
-document.getElementById("games").textContent = "";
-}
 }
 
 function renderStats(targetId, data, compareMap){
@@ -1930,6 +2170,7 @@ if(!container) return;
 container.innerHTML = "";
 
 Object.keys(data || {}).forEach(key=>{
+if(statOrder.length && !statOrder.includes(key)) return;
 const card = document.createElement("div");
 card.className = "stat";
 
@@ -1961,27 +2202,27 @@ container.textContent = "No games found.";
 return;
 }
 
+const cols = statOrder.slice(0, 5);
 const wrapper = document.createElement("div");
 wrapper.className = "table-wrap";
 
 const table = document.createElement("table");
 table.innerHTML =
-"<thead><tr><th>Date</th><th>Opponent</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th><th>3PA</th></tr></thead>";
+"<thead><tr><th>Date</th><th>Opponent</th>" +
+cols.map(k => "<th>" + escapeHTML((stats[k] || k).toUpperCase()) + "</th>").join("") +
+"</tr></thead>";
 
 const body = document.createElement("tbody");
 
 games.forEach(game=>{
 const row = document.createElement("tr");
-const minVal = getGameStatValue(game,"min");
 const vals = [
 game.date || game.game_date || "-",
 game.opponent || game.opp || game.team_abbreviation || "-",
-Number.isFinite(minVal) ? (Number.isInteger(minVal) ? minVal : minVal.toFixed(1)) : "-",
-Number.isFinite(getGameStatValue(game,"pts")) ? getGameStatValue(game,"pts") : "-",
-Number.isFinite(getGameStatValue(game,"reb")) ? getGameStatValue(game,"reb") : "-",
-Number.isFinite(getGameStatValue(game,"ast")) ? getGameStatValue(game,"ast") : "-",
-Number.isFinite(getGameStatValue(game,"fg3m")) ? getGameStatValue(game,"fg3m") : "-",
-Number.isFinite(getGameStatValue(game,"fg3a")) ? getGameStatValue(game,"fg3a") : "-"
+...cols.map(k => {
+const v = getGameStatValue(game, k);
+return Number.isFinite(v) ? (Number.isInteger(v) ? v : v.toFixed(1)) : "-";
+})
 ];
 
 vals.forEach(value=>{
@@ -2134,30 +2375,22 @@ renderFullInjuryDebug();
 function updateMatchup(){
 const box = document.getElementById("matchupResults");
 if(!box) return;
-const fallbackOpp = sportConfigs[activeSport]?.defaultOpp || "bos";
+const cfg = sportConfigs[activeSport] || sportConfigs.nba;
+const fallbackOpp = cfg.defaultOpp || "bos";
 const playerKey = document.getElementById("matchupPlayer")?.value || "player1";
 const opponentKey = document.getElementById("matchupOpponent")?.value || upcomingGameContext.opponentCode || fallbackOpp;
+const pool = cfg.pvpPool || sportConfigs.nba.pvpPool;
 
-const players = {
-player1:{
-name:"Sample Player",
-points:26.4,
-rebounds:10.1,
-assists:5.2,
-home:28.1,
-away:24.7
-},
-player2:{
-name:"Sample Player 2",
-points:21.3,
-rebounds:7.8,
-assists:6.1,
-home:22.8,
-away:19.8
-}
+const basePts = Number(pool[playerKey]?.pts ?? pool.player1.pts);
+const p = {
+name: pool[playerKey]?.name || pool.player1.name,
+points: basePts,
+rebounds: Number(pool[playerKey]?.reb ?? 5.0),
+assists: Number(pool[playerKey]?.ast ?? 5.0),
+home: Number((basePts * 1.05).toFixed(1)),
+away: Number((basePts * 0.95).toFixed(1))
 };
 
-const p = players[playerKey] || players.player1;
 const o = ouOpponentFactors[opponentKey] || ouOpponentFactors[fallbackOpp] || ouOpponentFactors.neutral;
 const autoInjuries = getAutomaticInjuries(latestAnalysisData, opponentKey);
 const adjPts = getMatchupPointsAdjustment(
@@ -2181,39 +2414,46 @@ const injInfo = getInjuryAdjustment(p.points, autoInjuries, "pts", currentGamesL
 box.innerHTML =
 "<h3>"+escapeHTML(p.name)+" vs. "+escapeHTML(o.name)+"</h3>"+
 "<h4>Historical Performance</h4>"+
-"<p>Points: "+p.points+" (Auto Adj: "+(adjPts >= 0 ? "+" : "")+adjPts.toFixed(1)+" → <strong>"+projectedPts+"</strong>) | Rebounds: "+p.rebounds+" | Assists: "+p.assists+"</p>"+
+"<p>Primary Stat: "+p.points+" (Auto Adj: "+(adjPts >= 0 ? "+" : "")+adjPts.toFixed(1)+" → <strong>"+projectedPts+"</strong>) | Secondary A: "+p.rebounds+" | Secondary B: "+p.assists+"</p>"+
 "<h4>Home vs. Away</h4>"+
-"<p>Home points: "+p.home+" | Away points: "+p.away+"</p>"+
+"<p>Home baseline: "+p.home+" | Away baseline: "+p.away+"</p>"+
 "<p>Difference: "+(p.home - p.away).toFixed(1)+"</p>"+
 "<h4>Automatic Upcoming Game & Injury Factors</h4>"+
 "<p>"+escapeHTML(upcomingGameContext.gameLabel)+" • Venue: "+escapeHTML(upcomingGameContext.venue.toUpperCase())+" • Rest: "+escapeHTML(upcomingGameContext.rest.toUpperCase())+"</p>"+
-"<p>Injury Shift: "+(injInfo.delta >= 0 ? "+" : "")+injInfo.delta.toFixed(1)+" PTS ("+escapeHTML(injInfo.summary)+")</p>"+
+"<p>Injury Shift: "+(injInfo.delta >= 0 ? "+" : "")+injInfo.delta.toFixed(1)+" ("+escapeHTML(injInfo.summary)+")</p>"+
 "<h4>Opponent Profile</h4>"+
-"<p>Defensive rating: "+(o.defense ?? 5)+"/10 | Rebounding: "+(o.rebounding ?? 5)+"/10 | Def/Pace: "+(o.defFactor ?? 1).toFixed(2)+"x / "+(o.paceFactor ?? 1).toFixed(2)+"x</p>";
+"<p>Defensive rating: "+(o.defense ?? 5)+"/10 | Rebounding/Matchup: "+(o.rebounding ?? 5)+"/10 | Def/Pace: "+(o.defFactor ?? 1).toFixed(2)+"x / "+(o.paceFactor ?? 1).toFixed(2)+"x</p>";
 }
 
 function getPlayerComparisonPool(){
+const cfg = sportConfigs[activeSport] || sportConfigs.nba;
+const basePool = cfg.pvpPool || sportConfigs.nba.pvpPool;
+const k1 = statOrder[0] || "pts";
+const k2 = statOrder[1] || "reb";
+const k3 = statOrder[2] || "ast";
+const k4 = statOrder[3] || "fg3m";
+
 const pool = {
 player1:{
-name:"Tyrese Maxey (Sample)",
-pts:25.8,
-reb:3.7,
-ast:6.2,
-fg3m:3.1
+name: basePool.player1.name + " (Sample)",
+s1: basePool.player1.pts,
+s2: basePool.player1.reb,
+s3: basePool.player1.ast,
+s4: basePool.player1.fg3m
 },
 player2:{
-name:"Joel Embiid (Sample)",
-pts:31.4,
-reb:10.8,
-ast:5.4,
-fg3m:1.3
+name: basePool.player2.name + " (Sample)",
+s1: basePool.player2.pts,
+s2: basePool.player2.reb,
+s3: basePool.player2.ast,
+s4: basePool.player2.fg3m
 },
 player3:{
-name:"Jalen Brunson (Sample)",
-pts:27.2,
-reb:3.9,
-ast:6.8,
-fg3m:2.7
+name: basePool.player3.name + " (Sample)",
+s1: basePool.player3.pts,
+s2: basePool.player3.reb,
+s3: basePool.player3.ast,
+s4: basePool.player3.fg3m
 }
 };
 
@@ -2221,20 +2461,20 @@ if(latestAnalysisData && latestAnalysisData.availableGameAverage){
 const avg = latestAnalysisData.availableGameAverage;
 pool.loaded = {
 name: (latestAnalysisData.playerName || "Loaded Player") + " (Live Avg)",
-pts: Number(avg.pts) || 0,
-reb: Number(avg.reb) || 0,
-ast: Number(avg.ast) || 0,
-fg3m: Number(avg.fg3m) || 0
+s1: Number(avg[k1]) || 0,
+s2: Number(avg[k2]) || 0,
+s3: Number(avg[k3]) || 0,
+s4: Number(avg[k4]) || 0
 };
 }
 
-return pool;
+return { pool, labels: [stats[k1] || k1, stats[k2] || k2, stats[k3] || k3, stats[k4] || k4] };
 }
 
 function updatePlayerVsPlayer(){
 const box = document.getElementById("pvpResults");
 if(!box) return;
-const pool = getPlayerComparisonPool();
+const { pool, labels } = getPlayerComparisonPool();
 const keyA = document.getElementById("pvpPlayerA")?.value || "player1";
 const keyB = document.getElementById("pvpPlayerB")?.value || "player2";
 
@@ -2242,10 +2482,10 @@ const a = pool[keyA] || pool.player1;
 const b = pool[keyB] || pool.player2;
 
 const rows = [
-["Points", a.pts, b.pts],
-["Rebounds", a.reb, b.reb],
-["Assists", a.ast, b.ast],
-["3-Pointers", a.fg3m, b.fg3m]
+[labels[0], a.s1, b.s1],
+[labels[1], a.s2, b.s2],
+[labels[2], a.s3, b.s3],
+[labels[3], a.s4, b.s4]
 ].map(([label, valA, valB]) => {
 const diff = Number((Number(valA) - Number(valB)).toFixed(1));
 const sign = diff > 0 ? "+" : "";
@@ -2311,14 +2551,18 @@ box.innerHTML =
 '<p class="note">Automatically includes upcoming opponent, venue/rest, and live injuries.</p>';
 }
 
+renderQuickPlayerPicks();
+syncMatchupAndPvpSelectors();
 syncPredictionStatOptions();
-renderStats("last5", sampleLast5, sampleSeason);
-renderStats("last10", sampleLast10, sampleSeason);
-renderStats("season", sampleSeason, null);
+currentGamesList = sportConfigs.nba.sampleGames;
+currentSeasonAvg = computeWindowMapFromGames(currentGamesList);
+renderStats("last5", computeWindowMapFromGames(currentGamesList, 5), currentSeasonAvg);
+renderStats("last10", computeWindowMapFromGames(currentGamesList, 10), currentSeasonAvg);
+renderStats("season", currentSeasonAvg, null);
 renderConsistency();
 renderTeammateOutSplits();
 renderStats("trends", sampleTrends, null);
-renderGames(sampleGames);
+renderGames(currentGamesList);
 populateOpponentSelect();
 updateMatchup();
 updatePlayerVsPlayer();
