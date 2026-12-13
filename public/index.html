@@ -368,7 +368,7 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 <details class="sub-panel" open>
 <summary>Teammate Injury Splits</summary>
 <div class="sub-body">
-<p class="note">Shows how the loaded player performed in past games when currently injured teammates were out.</p>
+<p class="note">Shows how the loaded player performed in past games when currently injured active teammates were out.</p>
 <div id="teammateSplits" class="grid"></div>
 </div>
 </details>
@@ -392,7 +392,7 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 <details class="panel">
 <summary>Player vs. Opponent Matchup Analysis</summary>
 <div class="panel-body">
-<p class="note">Automatically factors upcoming game opponent, venue, rest, and live injuries.</p>
+<p class="note">Automatically factors upcoming game opponent, venue, rest, and active injuries.</p>
 
 <div class="two-col">
 <div class="matchup-box">
@@ -436,7 +436,7 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 <details class="panel">
 <summary>Over / Under Points Likelihood</summary>
 <div class="panel-body">
-<p class="note">Automatically applies upcoming game opponent, venue, rest, and live injuries against your points line.</p>
+<p class="note">Automatically applies upcoming game opponent, venue, rest, and active injuries against your points line.</p>
 
 <div class="two-col">
 <div class="matchup-box">
@@ -467,7 +467,7 @@ Active Sport: NBA • Sports statistics, player performance and team matchup ana
 <details class="panel">
 <summary>Future Predictions</summary>
 <div class="panel-body">
-<p class="note">Automatically applies upcoming game opponent, venue, rest, and live injuries to the selected baseline.</p>
+<p class="note">Automatically applies upcoming game opponent, venue, rest, and active injuries to the selected baseline.</p>
 
 <div class="two-col">
 <div class="matchup-box">
@@ -829,20 +829,63 @@ publicFetchCache.set(url, json);
 return json;
 }
 
-function flattenEspnAthletes(rawAthletes = []){
+function flattenEspnAthletes(rawAthletes = [], visited = new WeakSet()){
 const flat = [];
-for(const entry of rawAthletes){
-if(!entry || typeof entry !== "object") continue;
-if(Array.isArray(entry.items)){
-for(const item of entry.items){
-if(item && typeof item === "object") flat.push(item);
+const walk = node => {
+if(!node) return;
+if(Array.isArray(node)){
+for(const item of node) walk(item);
+return;
 }
+if(typeof node !== "object") return;
+if(visited.has(node)) return;
+visited.add(node);
+
+if(node.athlete && typeof node.athlete === "object" && (node.athlete.displayName || node.athlete.fullName || node.athlete.name)){
+flat.push(node.athlete);
 }
-if(entry.displayName || entry.fullName || entry.strPlayer || entry.name){
-flat.push(entry);
+if(node.displayName || node.fullName || node.strPlayer || node.name){
+flat.push(node);
 }
-}
+if(Array.isArray(node.items)) walk(node.items);
+if(Array.isArray(node.athletes)) walk(node.athletes);
+if(Array.isArray(node.groups)) walk(node.groups);
+};
+walk(rawAthletes);
 return flat;
+}
+
+function isOutForSeasonInjury(rec){
+if(!rec || typeof rec !== "object") return false;
+const statusText = normalizeText([
+rec.status,
+rec.injury_status,
+rec.injury,
+rec.type,
+rec.detail,
+rec.comment,
+rec.note,
+rec.description
+].filter(Boolean).join(" "));
+
+if(!statusText) return false;
+
+const seasonOutPatterns = [
+/\bout\s+for\s+(the\s+)?season\b/i,
+/\bseason[-\s]?ending\b/i,
+/\bend\s+of\s+(the\s+)?season\b/i,
+/\bmiss(ed|es|ing)?\s+(the\s+)?(entire\s+)?season\b/i,
+/\b(ir|injured\s+reserve|pup|nfi|suspended)[-\s:]+(season|out\s+for\s+season)\b/i,
+/\bseason\s+(ir|pup)\b/i
+];
+if(seasonOutPatterns.some(rx => rx.test(statusText))) return true;
+
+const gpRaw = rec.games_played ?? rec.gp ?? rec.played ?? rec.games;
+if(gpRaw !== undefined && gpRaw !== null && Number(gpRaw) === 0){
+return true;
+}
+
+return false;
 }
 
 function inferPlayerSport(player){
@@ -1068,10 +1111,23 @@ let data = null;
 try{
 data = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "/roster");
 }catch{
-data = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "?enable=roster");
+data = null;
 }
 
-const rawAthletes = data?.athletes || data?.team?.athletes || [];
+let rawAthletes = data?.athletes || data?.team?.athletes || [];
+if(!flattenEspnAthletes(rawAthletes).length){
+try{
+const altData = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "?enable=roster");
+const altAthletes = altData?.athletes || altData?.team?.athletes || [];
+if(flattenEspnAthletes(altAthletes).length){
+data = altData;
+rawAthletes = altAthletes;
+}
+}catch{
+// Ignore secondary roster error
+}
+}
+
 const athletes = flattenEspnAthletes(rawAthletes);
 return athletes
 .filter(a => a && (a.displayName || a.fullName || a.name))
@@ -1079,8 +1135,8 @@ return athletes
 id: String(a.id || ""),
 name: a.displayName || a.fullName || a.name || "Player",
 position: a.position?.abbreviation || a.position?.name || "Player",
-team_name: data?.team?.displayName || "",
-team_id: String(teamId),
+team_name: a.team?.displayName || data?.team?.displayName || "",
+team_id: String(a.team?.id || teamId),
 sport: sportKey,
 league_name: sportConfigs[sportKey]?.label || sportKey.toUpperCase()
 }));
@@ -1170,6 +1226,36 @@ const seen = new Set();
 const teamSlice = teams.slice(0, 32);
 const batchSize = 8;
 
+const addCandidate = (p, fallbackTeam) => {
+const pName = p.name || p.displayName || p.fullName || p.strPlayer || "";
+const pNameNorm = normalizeText(pName);
+const pPos = p.position || p.strPosition || "";
+const pPosNorm = normalizeText(pPos);
+if(!pNameNorm) return;
+if(!pNameNorm.includes(q) && !pPosNorm.includes(q)) return;
+
+const teamId = String(p.team_id || p.team?.id || fallbackTeam?.idTeam || "");
+const teamName = p.team_name || p.team?.displayName || p.team?.name || fallbackTeam?.strTeam || "";
+const key = String(p.id || "") + "|" + pNameNorm + "|" + teamId;
+if(seen.has(key)) return;
+seen.add(key);
+
+const item = {
+id: String(p.id || ""),
+name: pName,
+position: pPos || "Player",
+team_name: teamName,
+team_id: teamId,
+league_name: sportConfigs[sportKey]?.label || sportKey.toUpperCase(),
+sport: sportKey
+};
+if(pNameNorm === q || pNameNorm.startsWith(q) || pNameNorm.split(/\s+/).some(part => part.startsWith(q))){
+exactOrPrefix.push(item);
+}else{
+substringMatches.push(item);
+}
+};
+
 for(let i = 0; i < teamSlice.length; i += batchSize){
 const chunk = teamSlice.slice(i, i + batchSize);
 const results = await Promise.allSettled(
@@ -1183,29 +1269,21 @@ for(const res of results){
 if(res.status !== "fulfilled") continue;
 const { team, roster } = res.value;
 for(const p of roster){
-const pNameNorm = normalizeText(p.name);
-const pPosNorm = normalizeText(p.position);
-if(pNameNorm.includes(q) || pPosNorm.includes(q)){
-const key = p.id + "|" + pNameNorm;
-if(!seen.has(key)){
-seen.add(key);
-const item = {
-id: p.id,
-name: p.name,
-position: p.position,
-team_name: p.team_name || team.strTeam,
-team_id: team.idTeam,
-league_name: sportConfigs[sportKey]?.label || sportKey.toUpperCase(),
-sport: sportKey
-};
-if(pNameNorm === q || pNameNorm.startsWith(q) || pNameNorm.split(/\s+/).some(part => part.startsWith(q))){
-exactOrPrefix.push(item);
-}else{
-substringMatches.push(item);
+addCandidate(p, team);
 }
 }
 }
+
+if(exactOrPrefix.length + substringMatches.length < 6){
+const src = FREE_SPORT_SOURCES[sportKey] || FREE_SPORT_SOURCES.nba;
+try{
+const leadersData = await fetchPublicCached(src.espnBase + "/leaders");
+const leaderAthletes = flattenEspnAthletes(leadersData?.leaders || leadersData?.categories || leadersData || []);
+for(const ath of leaderAthletes){
+addCandidate(ath, null);
 }
+}catch{
+// Ignore leaders endpoint fallback error
 }
 }
 
@@ -1355,7 +1433,7 @@ source: "tab-default"
 document.getElementById("playerInfo").innerHTML =
 '<p class="note">Select a ' + escapeHTML(cfg.label) + ' player above or search live rosters to load real stats and game logs.</p>';
 document.getElementById("teammateSplits").innerHTML =
-'<p class="note">Load a ' + escapeHTML(cfg.label) + ' player to see historical splits when injured teammates were out.</p>';
+'<p class="note">Load a ' + escapeHTML(cfg.label) + ' player to see historical splits when active injured teammates were out.</p>';
 
 renderQuickPlayerPicks();
 syncMatchupAndPvpSelectors();
@@ -1483,6 +1561,9 @@ const oppCode = normalizeTeamCode(oppKey || "");
 
 return liveInjuryRecords
 .filter(rec => {
+if(!rec || typeof rec !== "object") return false;
+if(isOutForSeasonInjury(rec)) return false;
+
 const statusLower = String(rec.status || rec.injury_status || rec.injury || rec.note || "").toLowerCase();
 if(statusLower === "available" || statusLower === "healthy") return false;
 
@@ -1571,8 +1652,10 @@ matchedGames.push(g);
 });
 
 const vals = matchedGames.map(g => getGameStatValue(g, statKey)).filter(Number.isFinite);
-const mateAvg = vals.length ? calcMean(vals) : baseAvg;
-const hasContrast = matchedGames.length > 0 && matchedGames.length < gamesList.length && vals.length > 0;
+if(!vals.length) return;
+
+const mateAvg = calcMean(vals);
+const hasContrast = matchedGames.length > 0 && matchedGames.length < gamesList.length;
 const share = Number.isFinite(Number(mate.usageShare)) ? Number(mate.usageShare) : 0.5;
 const weight = Math.min(0.6, 0.25 + (vals.length * 0.07)) * share;
 const mateDelta = hasContrast ? (mateAvg - baseAvg) * weight : 0;
@@ -1589,17 +1672,17 @@ hasContrast
 if(!perMateSplits.length) return null;
 
 const contrastingSplits = perMateSplits.filter(x => x.hasContrast);
-const totalGames = perMateSplits.reduce((s, x) => s + x.gamesCount, 0);
-const avgSplit = contrastingSplits.length
-? calcMean(contrastingSplits.map(x => x.splitAvg))
-: calcMean(perMateSplits.map(x => x.splitAvg));
+if(!contrastingSplits.length) return null;
+
+const totalGames = contrastingSplits.reduce((s, x) => s + x.gamesCount, 0);
+const avgSplit = calcMean(contrastingSplits.map(x => x.splitAvg));
 const combinedDelta = contrastingSplits.reduce((s, x) => s + x.delta, 0);
 
 return {
 gamesCount: totalGames,
 splitAvg: Number(avgSplit.toFixed(2)),
 delta: Number(combinedDelta.toFixed(2)),
-breakdown: perMateSplits
+breakdown: contrastingSplits
 };
 }
 
@@ -1645,7 +1728,7 @@ if(!container) return;
 
 const gamesList = Array.isArray(currentGamesList) ? currentGamesList : [];
 if(!gamesList.length || !latestAnalysisData){
-container.innerHTML = '<p class="note">Load a player to see historical splits when injured teammates were out.</p>';
+container.innerHTML = '<p class="note">Load a player to see historical splits when active injured teammates were out.</p>';
 return;
 }
 
@@ -1654,12 +1737,12 @@ const injuredTeammates = getAutomaticInjuries(latestAnalysisData, oppKey)
 .filter(i => i.role === "teammate_out");
 
 if(!injuredTeammates.length){
-container.innerHTML = '<p class="note">No currently injured teammates detected for ' + escapeHTML(latestAnalysisData.team_name || "this team") + '.</p>';
+container.innerHTML = '<p class="note">No active injured teammates detected for ' + escapeHTML(latestAnalysisData.team_name || "this team") + '.</p>';
 if(typeof renderFullInjuryDebug === "function") renderFullInjuryDebug();
 return;
 }
 
-container.innerHTML = '<p class="note">Checking historical game logs with injured teammates out...</p>';
+container.innerHTML = '<p class="note">Checking historical game logs with active injured teammates out...</p>';
 const playerKey = String(latestAnalysisData?.playerName || latestAnalysisData?.name || "").trim().toLowerCase();
 const cards = [];
 
@@ -1667,13 +1750,23 @@ for(const mate of injuredTeammates){
 const cleanName = mate.name.replace(/\s*\([^)]*\)\s*$/, "").trim();
 const playedDates = await fetchTeammatePlayedDates(cleanName);
 
+if(!playedDates || playedDates.size === 0){
+teammateOutGamesCache.delete(playerKey + "|" + cleanName.toLowerCase());
+continue;
+}
+
 const withoutGames = gamesList.filter(g => {
 const gDate = String(g.date || g.game_date || "").slice(0, 10);
 const outField = g.out_players ?? g.injured_teammates ?? g.teammates_out ?? "";
 const outText = Array.isArray(outField) ? outField.join(" ").toLowerCase() : String(outField).toLowerCase();
 if(outText && outText.includes(cleanName.toLowerCase())) return true;
-return Boolean(playedDates && playedDates.size > 0 && gDate && !playedDates.has(gDate));
+return Boolean(gDate && !playedDates.has(gDate));
 });
+
+if(!withoutGames.length || withoutGames.length >= gamesList.length){
+teammateOutGamesCache.delete(playerKey + "|" + cleanName.toLowerCase());
+continue;
+}
 
 const outDateSet = new Set(
 withoutGames
@@ -1684,17 +1777,6 @@ teammateOutGamesCache.set(playerKey + "|" + cleanName.toLowerCase(), outDateSet)
 
 const withGames = gamesList.filter(g => !withoutGames.includes(g));
 const statKeys = statOrder.slice(0, 5);
-
-if(!withoutGames.length){
-cards.push(
-'<div class="stat">' +
-'<h3>Without ' + escapeHTML(cleanName) + '</h3>' +
-'<strong>0 Games</strong>' +
-'<small>No games missed during analyzed log window.</small>' +
-'</div>'
-);
-continue;
-}
 
 const lines = statKeys.map(k => {
 const outAvg = calcMean(withoutGames.map(g => getGameStatValue(g, k)).filter(Number.isFinite));
@@ -1719,7 +1801,12 @@ lines +
 );
 }
 
+if(!cards.length){
+container.innerHTML = '<p class="note">No in-season missed-game splits found for active injured teammates during the loaded game log.</p>';
+}else{
 container.innerHTML = cards.join("");
+}
+
 updateOverUnder();
 updatePrediction();
 if(typeof renderFullInjuryDebug === "function") renderFullInjuryDebug();
@@ -1751,10 +1838,17 @@ function getInjuryAdjustment(baseAvg, injuriesList, statKey = "pts", gamesList =
 if(!Number.isFinite(baseAvg) || !Array.isArray(injuriesList) || !injuriesList.length){
 return { delta: 0, summary: "None" };
 }
+const splitInfo = getHistoricalTeammateOutSplit(gamesList, injuriesList, statKey, baseAvg);
+const activeSplitNames = splitInfo ? new Set(splitInfo.breakdown.map(b => b.name)) : new Set();
+
 let rawFactorShift = 0;
 const labels = [];
 
 injuriesList.forEach(item => {
+const cleanName = item.name.replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase();
+if(item.role === "teammate_out" && !activeSplitNames.has(cleanName)){
+return;
+}
 const share = Number.isFinite(Number(item.usageShare))
 ? Math.max(0.1, Math.min(1.0, Number(item.usageShare)))
 : Math.max(0.1, Math.min(1.0, (Number(item.impact) || 5) / 10));
@@ -1770,7 +1864,6 @@ labels.push(item.name + " [Opp +" + (shift * 100).toFixed(1) + "%]");
 
 const cappedShift = Math.max(-0.35, Math.min(0.45, rawFactorShift));
 const usageDelta = baseAvg * cappedShift;
-const splitInfo = getHistoricalTeammateOutSplit(gamesList, injuriesList, statKey, baseAvg);
 
 let totalDelta = usageDelta;
 if(splitInfo){
@@ -1782,7 +1875,7 @@ totalDelta = Number(usageDelta.toFixed(2));
 
 return {
 delta: totalDelta,
-summary: labels.join(", ")
+summary: labels.length ? labels.join(", ") : "None"
 };
 }
 
@@ -1923,8 +2016,8 @@ const splitNote = splitInfo
 ? " • vs. "+escapeHTML(oppKey.toUpperCase())+" ("+splitInfo.gamesCount+"g): "+splitInfo.h2hAvg.toFixed(1)+" avg (25% weight)"
 : "";
 const injNote = autoInjuries.length
-? " • Auto Injuries ("+(injuryInfo.delta >= 0 ? "+" : "")+injuryInfo.delta.toFixed(1)+"): "+escapeHTML(injuryInfo.summary)
-: " • Auto Injuries: None detected";
+? " • Active Injuries ("+(injuryInfo.delta >= 0 ? "+" : "")+injuryInfo.delta.toFixed(1)+"): "+escapeHTML(injuryInfo.summary)
+: " • Active Injuries: None detected";
 const ctxNote = " • Auto Game Context ("+(contextDelta >= 0 ? "+" : "")+contextDelta.toFixed(1)+"): "+escapeHTML(upcomingGameContext.gameLabel)+" ["+upcomingGameContext.venue.toUpperCase()+" / "+upcomingGameContext.rest.toUpperCase()+"]";
 
 box.innerHTML =
@@ -1934,7 +2027,7 @@ box.innerHTML =
 "<p><strong>Model Likelihood (SD "+sd.toFixed(1)+"):</strong> "+
 '<span class="delta-up">Over '+modelOverPct+'%</span> • '+
 '<span class="delta-down">Under '+modelUnderPct+'%</span></p>'+
-'<p class="note">Combines real game hit rate, team defense/pace ('+oppDefFactor.toFixed(2)+'x / '+paceFactor.toFixed(2)+'x), upcoming venue/rest, live injuries, manual adjustment, and normal-curve probability'+splitNote+injNote+ctxNote+'.</p>';
+'<p class="note">Combines real game hit rate, team defense/pace ('+oppDefFactor.toFixed(2)+'x / '+paceFactor.toFixed(2)+'x), upcoming venue/rest, active injuries, manual adjustment, and normal-curve probability'+splitNote+injNote+ctxNote+'.</p>';
 }catch(err){
 box.innerHTML = '<p class="note">Could not calculate Over/Under: '+escapeHTML(err.message)+'</p>';
 }
@@ -1977,7 +2070,7 @@ const records = Array.isArray(data)
 ? data
 : (data.injuries || data.data || data.players || []);
 if(Array.isArray(records)){
-liveInjuryRecords = records;
+liveInjuryRecords = records.filter(rec => !isOutForSeasonInjury(rec));
 updateMatchup();
 updateOverUnder();
 updatePrediction();
@@ -2597,24 +2690,24 @@ const team = r.team_abbreviation || r.team || r.team_name || "-";
 const status = r.status || r.injury_status || r.injury || "-";
 return "<tr><td>"+escapeHTML(name)+"</td><td>"+escapeHTML(team)+"</td><td>"+escapeHTML(status)+"</td></tr>";
 }).join("")
-: '<tr><td colspan="3">No raw injury records matched player team or opponent.</td></tr>';
+: '<tr><td colspan="3">No active injury records matched player team or opponent.</td></tr>';
 
 const matchedRows = snap.matchedInjuries.length
 ? snap.matchedInjuries.map(m =>
 "<tr><td>"+escapeHTML(m.name)+"</td><td>"+escapeHTML(m.role)+"</td><td>"+Math.round((m.usageShare || 0) * 100)+"%</td></tr>"
 ).join("")
-: '<tr><td colspan="3">No injuries passed getAutomaticInjuries().</td></tr>';
+: '<tr><td colspan="3">No active injuries passed getAutomaticInjuries().</td></tr>';
 
 const cacheSummary = snap.outCacheEntries.length
 ? snap.outCacheEntries.map(c => "<li><strong>"+escapeHTML(c.key)+"</strong>: "+c.datesCount+" dates ("+escapeHTML(c.sampleDates.join(", "))+")</li>").join("")
-: "<li>No entries in teammateOutGamesCache yet.</li>";
+: "<li>No active missed-game entries in teammateOutGamesCache.</li>";
 
 box.innerHTML =
 "<p><strong>Sport:</strong> "+escapeHTML(snap.sport.toUpperCase())+" • <strong>Player:</strong> "+escapeHTML(snap.playerName || "None")+" • <strong>Team:</strong> "+escapeHTML(snap.playerTeamRaw || "-")+" (<code>"+escapeHTML(snap.playerTeamCode || "-")+"</code>) • <strong>Opp:</strong> <code>"+escapeHTML(snap.oppCode || "-")+"</code> • <strong>Games:</strong> "+snap.gamesLoadedCount+"</p>"+
-"<p><strong>Live Injuries Total:</strong> "+snap.liveInjuryCount+" • <strong>Raw Team/Opp Matches:</strong> "+snap.rawTeamOrOppMatchesCount+" • <strong>Matched Roles:</strong> "+snap.matchedInjuries.length+"</p>"+
-"<h4>Matched Injuries (Used by Splits &amp; Calculators)</h4>"+
+"<p><strong>Active Injuries Total:</strong> "+snap.liveInjuryCount+" • <strong>Raw Team/Opp Matches:</strong> "+snap.rawTeamOrOppMatchesCount+" • <strong>Matched Roles:</strong> "+snap.matchedInjuries.length+"</p>"+
+"<h4>Matched Active Injuries (Used by Splits &amp; Calculators)</h4>"+
 '<div class="table-wrap"><table><thead><tr><th>Player (Status)</th><th>Role</th><th>USG Share</th></tr></thead><tbody>'+matchedRows+"</tbody></table></div>"+
-"<h4>Raw Injury Records Matching Team or Opponent</h4>"+
+"<h4>Active Injury Records Matching Team or Opponent</h4>"+
 '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Team</th><th>Status</th></tr></thead><tbody>'+rawRows+"</tbody></table></div>"+
 "<h4>teammateOutGamesCache</h4>"+
 "<ul>"+cacheSummary+"</ul>"+
@@ -2798,7 +2891,7 @@ box.innerHTML =
 "<p><strong>Baseline Used:</strong> "+base.toFixed(1)+"</p>"+
 "<p><strong>Auto Upcoming / Injury Shift:</strong> "+(autoShift >= 0 ? "+" : "")+autoShift.toFixed(1)+" • <strong>Manual Adj:</strong> "+(adj >= 0 ? "+" : "")+adj.toFixed(1)+"</p>"+
 "<p><strong>Estimated Range:</strong> "+lowRange+" – "+highRange+"</p>"+
-'<p class="note">Automatically includes upcoming opponent, venue/rest, and live injuries.</p>';
+'<p class="note">Automatically includes upcoming opponent, venue/rest, and active injuries.</p>';
 }
 
 function initSportsIQFull(){
