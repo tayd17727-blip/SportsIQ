@@ -852,6 +852,28 @@ delta: Number(((splitAvg - baseAvg) * splitWeight).toFixed(2))
 };
 }
 
+function getOpponentSplitStats(gamesList, oppKey, baseMean){
+if(!Array.isArray(gamesList) || !gamesList.length || !oppKey || oppKey === "neutral" || !Number.isFinite(baseMean)){
+return null;
+}
+const target = normalizeTeamCode(oppKey);
+const matchedVals = gamesList
+.filter(g => normalizeTeamCode(g.opponent || g.opp || g.team_abbreviation || g.opponent_abbr) === target)
+.map(g => getGameStatValue(g, "pts"))
+.filter(Number.isFinite);
+
+if(!matchedVals.length) return null;
+const h2hAvg = calcMean(matchedVals);
+if(h2hAvg === null) return null;
+
+const h2hWeight = 0.25;
+return {
+gamesCount: matchedVals.length,
+h2hAvg,
+splitDelta: Number(((h2hAvg - baseMean) * h2hWeight).toFixed(2))
+};
+}
+
 function getInjuryAdjustment(baseAvg, injuriesList, statKey = "pts", gamesList = currentGamesList){
 if(!Number.isFinite(baseAvg) || !Array.isArray(injuriesList) || !injuriesList.length){
 return { delta: 0, summary: "None" };
