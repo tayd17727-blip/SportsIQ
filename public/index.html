@@ -220,15 +220,15 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 
 <section>
 <h2>Team Search</h2>
-<input id="team" placeholder="Enter a team name (e.g. 76ers, Lakers)">
-<button onclick="searchTeam()">Search Teams</button>
+<input id="team" placeholder="Enter a team name (e.g. 76ers, Lakers)" onkeydown="if(event.key==='Enter')searchTeam()">
+<button type="button" onclick="searchTeam()">Search Teams</button>
 <div id="teamResult" class="note">Team results appear here.</div>
 </section>
 
 <section>
 <h2>Player Search</h2>
-<input id="player" placeholder="Enter player name (e.g. Maxey)">
-<button onclick="searchPlayer()">Search Players</button>
+<input id="player" placeholder="Enter player name (e.g. Maxey)" onkeydown="if(event.key==='Enter')searchPlayer()">
+<button type="button" onclick="searchPlayer()">Search Players</button>
 <div id="playerResult"></div>
 </section>
 
@@ -365,6 +365,8 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <option value="reb">Rebounds</option>
 <option value="ast">Assists</option>
 <option value="fg3m">3-Pointers</option>
+<option value="fg3a">3-Point Attempts</option>
+<option value="min">Minutes</option>
 </select>
 
 <label for="predBase">Baseline Average</label>
@@ -400,7 +402,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 
 <div class="glossary-item">
 <strong>Avg (Average)</strong>
-<p class="note">The mean stat per game across the player's available analyzed games (Points, Rebounds, Assists, etc.).</p>
+<p class="note">The mean stat per game across the player's available analyzed games (Points, Rebounds, Assists, 3-Pointers, Minutes, etc.).</p>
 </div>
 
 <div class="glossary-item">
@@ -430,7 +432,7 @@ Sports statistics, player performance and team matchup analysis. Tap any dropdow
 <summary>API Status & Quick Test Links</summary>
 <div class="panel-body">
 <h3>API Status</h3>
-<button onclick="checkHealth()">Check SportsIQ Server</button>
+<button type="button" onclick="checkHealth()">Check SportsIQ Server</button>
 <pre id="healthResult">Not checked yet.</pre>
 
 <h3>Quick Test Links</h3>
@@ -455,463 +457,12 @@ ast:"Assists",
 stl:"Steals",
 blk:"Blocks",
 fg3m:"3-Pointers",
-turnovers:"Turnovers"
+fg3a:"3-Point Attempts",
+min:"Minutes",
+tov:"Turnovers"
 };
 
 let latestAnalysisData = null;
 
-const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, stl:1.4, blk:0.8, fg3m:3.2, turnovers:2.4 };
-const sampleLast10 = { pts:25.8, reb:9.6, ast:5.1, stl:1.3, blk:0.7, fg3m:2.9, turnovers:2.6 };
-const sampleSeason = { pts:24.5, reb:11.0, ast:4.2, stl:1.2, blk:0.9, fg3m:2.7, turnovers:2.8 };
-const sampleConsistency = { pts:6.2, reb:3.4, ast:2.5, stl:1.1, blk:0.9, fg3m:1.8, turnovers:1.5 };
-const sampleTrends = { pts:1.6, reb:-0.6, ast:-0.3 };
-const sampleGames = [
-{ date:"Sample G1", opponent:"BOS", pts:34, reb:14, ast:8 },
-{ date:"Sample G2", opponent:"NYK", pts:26, reb:10, ast:6 },
-{ date:"Sample G3", opponent:"MIL", pts:28, reb:9, ast:4 },
-{ date:"Sample G4", opponent:"ORL", pts:18, reb:6, ast:4 },
-{ date:"Sample G5", opponent:"MIA", pts:31, reb:12, ast:2 }
-];
-
-async function getJSON(url){
-const response = await fetch(url);
-const data = await response.json();
-
-if(!response.ok){
-throw new Error(data.error?.message || data.error || "Request failed");
-}
-
-return data;
-}
-
-async function searchTeam(){
-const q=document.getElementById("team").value.trim();
-if(!q)return;
-
-const result=document.getElementById("teamResult");
-result.textContent="Searching teams...";
-
-try{
-const data=await getJSON("/api/team-search?name="+encodeURIComponent(q));
-const teams=data.teams || [];
-
-if(!teams.length){
-result.textContent="No teams found.";
-return;
-}
-
-result.innerHTML="";
-
-teams.slice(0,8).forEach(team=>{
-const card=document.createElement("div");
-card.className="team-card";
-
-const badge=team.strBadge
-? <img src="${escapeHTML(team.strBadge)}" alt="">`
-: "";
-
-card.innerHTML=&lt;div class="team-header"&gt;${badge}
-<div>
-<strong> {escapeHTML(team.strLeague || "")} •  {escapeHTML(team.strStadium || "N/A")}</div>
-</div>
-</div>
-<div class="team-actions">
-<button type="button" onclick="loadTeamExtra(' {escapeHTML(team.idTeam)}','recent')">Recent Games</button>
-<button type="button" onclick="loadTeamExtra(' {escapeHTML(team.idTeam)}" hidden></div>
-`;
-
-result.appendChild(card);
-});
-}catch(error){
-result.textContent="Team search failed: "+error.message;
-}
-}
-
-async function loadTeamExtra(teamId,type){
-const box=document.getElementById("team-extra-"+teamId);
-box.hidden=false;
-box.textContent="Loading...";
-
-try{
-const data=await getJSON(/api/team/${encodeURIComponent(teamId)}/${type});
-
-if(type==="players"){
-const roster=data.player || [];
-if(!roster.length){
-box.textContent="No roster data available.";
-return;
-}
-box.innerHTML=roster.map(p=>
-<div&gt;&lt;strong&gt;${escapeHTML(p.strPlayer)}</strong> — ${escapeHTML(p.strPosition || "Player")}&lt;/div>
-).join("");
-return;
-}
-
-const events=data.results || data.events || [];
-if(!events.length){
-box.textContent="No games found.";
-return;
-}
-box.innerHTML=events.slice(0,5).map(e=>
-<div&gt;${escapeHTML(e.dateEvent || "")}: <strong>${escapeHTML(e.strEvent || "")}&lt;/strong&gt; ${e.intHomeScore!=null ? (${e.intHomeScore}-${e.intAwayScore}) : ""}</div>`
-).join("");
-}catch(error){
-box.textContent="Error: "+error.message;
-}
-}
-
-async function searchPlayer(){
-const q=document.getElementById("player").value.trim();
-const result=document.getElementById("playerResult");
-
-if(!q)return;
-
-result.textContent="Searching BigBallsData...";
-
-try{
-const response=await getJSON(
-"/api/bigballs-player-search?name="+encodeURIComponent(q)
-);
-
-const players=response.data || [];
-
-if(!players.length){
-result.textContent="No players found.";
-return;
-}
-
-result.innerHTML="";
-
-players.forEach(player=>{
-const button=document.createElement("button");
-button.textContent=player.name+" — "+(player.team_name || "Unknown team");
-button.style.display="block";
-button.style.width="100%";
-button.onclick=()=>loadAnalysis(player);
-result.appendChild(button);
-});
-
-}catch(error){
-result.textContent="Player search failed: "+error.message;
-}
-}
-
-async function loadAnalysis(player){
-const section=document.getElementById("analysisSection");
-section.open=true;
-
-document.getElementById("playerInfo").textContent=
-"Loading analysis for "+player.name+"...";
-
-["last5","last10","season","consistency","trends","games"]
-.forEach(id=>{
-document.getElementById(id).innerHTML="";
-});
-
-try{
-const data=await getJSON(
-"/api/player/"+encodeURIComponent(player.id)+"/analysis"
-);
-
-latestAnalysisData = Object.assign({}, data, { playerName: player.name });
-updatePlayerVsPlayer();
-updatePrediction();
-
-document.getElementById("playerInfo").innerHTML=
-"<h3>"+escapeHTML(player.name)+"</h3>"+
-"<p>"+escapeHTML(player.team_name || "")+
-" | "+escapeHTML(player.league_name || "")+"</p>"+
-"<p>Games analyzed: "+(data.gamesAnalyzed ?? "-")+"</p>";
-
-const logs=await getJSON(
-"/api/player/"+encodeURIComponent(player.id)+"/gamelog"
-);
-const gamesList = data.games || logs.data || [];
-const avgMap = data.availableGameAverage || {};
-
-renderStats("last5",data.last5 || {});
-renderStats("last10",data.last10 || {});
-renderStats("season",avgMap);
-renderConsistency("consistency",data.consistency || {},gamesList,avgMap);
-
-renderStats("trends",{
-pts:data.recentTrend?.points,
-reb:data.recentTrend?.rebounds,
-ast:data.recentTrend?.assists
-});
-
-renderGames(gamesList);
-
-}catch(error){
-document.getElementById("playerInfo").textContent=
-"Analysis error: "+error.message;
-document.getElementById("games").textContent="";
-}
-}
-
-function renderStats(targetId,data){
-const container=document.getElementById(targetId);
-container.innerHTML="";
-
-Object.keys(data).forEach(key=>{
-const card=document.createElement("div");
-card.className="stat";
-
-const heading=document.createElement("h3");
-heading.textContent=stats[key] || key;
-
-const value=document.createElement("strong");
-const num=Number(data[key]);
-value.textContent=Number.isFinite(num) ? num.toFixed(2) : "-";
-
-card.append(heading,value);
-container.appendChild(card);
-});
-}
-
-function renderConsistency(targetId,data,games,avgMap){
-const container=document.getElementById(targetId);
-container.innerHTML="";
-
-Object.keys(data).forEach(key=>{
-const card=document.createElement("div");
-card.className="stat";
-
-const heading=document.createElement("h3");
-heading.textContent=stats[key] || key;
-
-const value=document.createElement("strong");
-const sub=document.createElement("small");
-
-const sd=Number(data[key]);
-const sdText=Number.isFinite(sd) ? sd.toFixed(2) : "-";
-value.textContent=sdText;
-
-const avgNum=Number(avgMap?.[key]);
-const avgText=Number.isFinite(avgNum) ? avgNum.toFixed(1) : "-";
-
-const vals=(games || [])
-.map(g=>Number(g[key]))
-.filter(n=>Number.isFinite(n));
-
-if(vals.length){
-const min=Math.min(...vals);
-const max=Math.max(...vals);
-const range=(max-min).toFixed(1);
-sub.textContent=Avg${avgText} • Min  {max} (Range latex
-{range})`; }else{ sub.textContent=`Avg 
-
-{avgText} • Std. deviation (SD)`;
-}
-
-card.append(heading,value,sub);
-container.appendChild(card);
-});
-}
-
-function renderGames(games){
-const container=document.getElementById("games");
-
-if(!games.length){
-container.textContent="No games found.";
-return;
-}
-
-const wrapper=document.createElement("div");
-wrapper.className="table-wrap";
-
-const table=document.createElement("table");
-table.innerHTML=
-"<thead><tr><th>Date</th><th>Opponent</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead>";
-
-const body=document.createElement("tbody");
-
-games.forEach(game=>{
-const row=document.createElement("tr");
-
-[game.date,game.opponent,game.pts,game.reb,game.ast]
-.forEach(value=>{
-const cell=document.createElement("td");
-cell.textContent=value ?? "-";
-row.appendChild(cell);
-});
-
-body.appendChild(row);
-});
-
-table.appendChild(body);
-wrapper.appendChild(table);
-container.innerHTML="";
-container.appendChild(wrapper);
-}
-
-function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,char=>({
-"&":"&",
-"<":"<",
-">":">",
-'"':""",
-"'":"'"
-})[char]);
-}
-
-function checkHealth(){
-const result=document.getElementById("healthResult");
-result.textContent="Checking...";
-
-getJSON("/api/health")
-.then(data=>result.textContent=JSON.stringify(data,null,2))
-.catch(error=>result.textContent=error.message);
-}
-
-function updateMatchup(){
-const playerKey=document.getElementById("matchupPlayer").value;
-const opponentKey=document.getElementById("matchupOpponent").value;
-
-const players={
-player1:{
-name:"Sample Player",
-points:26.4,
-rebounds:10.1,
-assists:5.2,
-home:28.1,
-away:24.7
-},
-player2:{
-name:"Sample Player 2",
-points:21.3,
-rebounds:7.8,
-assists:6.1,
-home:22.8,
-away:19.8
-}
-};
-
-const opponents={
-celtics:{name:"Boston Celtics",defense:8,rebounding:7},
-knicks:{name:"New York Knicks",defense:7,rebounding:9},
-bucks:{name:"Milwaukee Bucks",defense:6,rebounding:8},
-magic:{name:"Orlando Magic",defense:9,rebounding:8}
-};
-
-const p=players[playerKey];
-const o=opponents[opponentKey];
-
-document.getElementById("matchupResults").innerHTML=&lt;h3&gt;${escapeHTML(p.name)} vs. `${escapeHTML(o.name)}</h3>
-
-<h4>Historical Performance</h4>
-<p>Points:  {p.rebounds}</p>
-<p>Assists: $`{p.assists}</p>
-
-<h4>Home vs. Away</h4>
-<p>Home points: ${p.home}&lt;/p&gt; &lt;p&gt;Away points: ${p.away}</p>
-<p>Difference: `${(p.home - p.away).toFixed(1)}</p>
-
-<h4>Opponent Profile</h4>
-<p>Defensive rating:  {o.rebounding}/10</p>
-`;
-}
-
-function getPlayerComparisonPool(){
-const pool = {
-player1:{
-name:"Tyrese Maxey (Sample)",
-pts:25.8,
-reb:3.7,
-ast:6.2,
-fg3m:3.1
-},
-player2:{
-name:"Joel Embiid (Sample)",
-pts:31.4,
-reb:10.8,
-ast:5.4,
-fg3m:1.3
-},
-player3:{
-name:"Jalen Brunson (Sample)",
-pts:27.2,
-reb:3.9,
-ast:6.8,
-fg3m:2.7
-}
-};
-
-if(latestAnalysisData && latestAnalysisData.availableGameAverage){
-const avg = latestAnalysisData.availableGameAverage;
-pool.loaded = {
-name: (latestAnalysisData.playerName || "Loaded Player") + " (Live Avg)",
-pts: Number(avg.pts) || 0,
-reb: Number(avg.reb) || 0,
-ast: Number(avg.ast) || 0,
-fg3m: Number(avg.fg3m) || 0
-};
-}
-
-return pool;
-}
-
-function updatePlayerVsPlayer(){
-const pool = getPlayerComparisonPool();
-const keyA = document.getElementById("pvpPlayerA").value;
-const keyB = document.getElementById("pvpPlayerB").value;
-
-const a = pool[keyA] || pool.player1;
-const b = pool[keyB] || pool.player2;
-
-const rows = [
-["Points", a.pts, b.pts],
-["Rebounds", a.reb, b.reb],
-["Assists", a.ast, b.ast],
-["3-Pointers", a.fg3m, b.fg3m]
-].map(([label, valA, valB]) => {
-const diff = (Number(valA) - Number(valB)).toFixed(1);
-const sign = diff > 0 ? "+" : "";
-return <p&gt;&lt;strong&gt;${label}:</strong> ${Number(valA).toFixed(1)} vs. ${Number(valB).toFixed(1)} <em>(${sign}${diff})</em></p>`;
-}).join("");
-
-document.getElementById("pvpResults").innerHTML = &lt;h3&gt;${escapeHTML(a.name)} vs.  {rows}
-`;
-}
-
-function updatePrediction(){
-const source = document.getElementById("predSource").value;
-const statKey = document.getElementById("predStat").value;
-const baseInput = document.getElementById("predBase");
-const adj = Number(document.getElementById("predAdj").value) || 0;
-
-if(source === "loaded" && latestAnalysisData?.availableGameAverage){
-const liveVal = Number(latestAnalysisData.availableGameAverage[statKey]);
-if(Number.isFinite(liveVal)){
-baseInput.value = liveVal.toFixed(1);
-}
-}
-
-const base = Number(baseInput.value);
-if(!Number.isFinite(base)){
-document.getElementById("predResults").textContent = "Enter a valid baseline number.";
-return;
-}
-
-const projected = Math.max(0, base + adj);
-const lowRange = Math.max(0, projected * 0.85).toFixed(1);
-const highRange = (projected * 1.15).toFixed(1);
-const statLabel = stats[statKey] || statKey;
-
-document.getElementById("predResults").innerHTML = &lt;h3&gt;Projected ${escapeHTML(statLabel)}: ${projected.toFixed(1)}&lt;/h3&gt; &lt;p&gt;&lt;strong&gt;Baseline Used:&lt;/strong&gt; ${base.toFixed(1)}</p>
-<p><strong>Adjustment:</strong> ${adj &gt;= 0 ? "+" : ""}${adj.toFixed(1)}</p>
-<p><strong>Estimated Range:</strong> ${lowRange} – ${highRange}&lt;/p&gt; &lt;p class="note"&gt;Estimate based on selected baseline and adjustment—not an official forecast.&lt;/p&gt;;
-}
-
-renderStats("last5", sampleLast5);
-renderStats("last10", sampleLast10);
-renderStats("season", sampleSeason);
-renderConsistency("consistency", sampleConsistency, sampleGames, sampleSeason);
-renderStats("trends", sampleTrends);
-renderGames(sampleGames);
-updateMatchup();
-updatePlayerVsPlayer();
-updatePrediction();
-</script>
-</body>
-</html>
+const sampleLast5 = { pts:27.4, reb:10.2, ast:4.8, stl:1.4, blk:0.8, fg3m:3.2, fg3a:7.8, min:35.4, tov:2.4 };
+const sampleLast10 = { pts:25.8, reb:9.6,
