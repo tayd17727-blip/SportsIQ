@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SportsIQ — Injuries, Glossary &amp; Debug</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;margin:0;background:#101827;color:#f4f7fb}
+  main{max-width:940px;margin:auto;padding:20px}
+  section{background:#1b2940;padding:18px;border-radius:14px;margin:14px 0}
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  a.btn,button{font:inherit;padding:10px 14px;border-radius:8px;border:0;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+  button,.primary{background:#69b6ff;color:#071525}
+  .secondary{background:#263b59;color:#e6f0fc;border:1px solid #446496}
+  pre{background:#0e1624;padding:12px;border-radius:8px;overflow:auto;font-size:.85rem}
+  .note{color:#b8c8dc;font-size:.92rem}
+  li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>🩺 Injuries, Glossary &amp; Debug</h1>
+  <div class="nav">
+    <a class="btn secondary" href="index.html">Hub</a>
+    <a class="btn secondary" href="matchups.html">Matchups &amp; O/U</a>
+    <a class="btn primary" href="reference.html">Injuries &amp; Reference</a>
+  </div>
+
+  <section>
+    <h2>Injury Center &amp; Season-Ending Filter</h2>
+    <p class="note">Players marked out for the season or credited with 0 games played are excluded from active split averages.</p>
+    <button type="button" onclick="testInjuryFilter()">Run Injury Filter Check</button>
+    <div id="injuryCheckOutput" class="note">Click to verify out-for-season filtering on sample records.</div>
+  </section>
+
+  <section>
+    <h2>Stat Glossary</h2>
+    <ul>
+      <li><strong>Mean / Average:</strong> Sum of values in the selected sample divided by game count.</li>
+      <li><strong>SD (Standard Deviation):</strong> Spread of game-to-game values around the mean; higher SD means wider swings.</li>
+      <li><strong>Hit Rate:</strong> Percentage of games in the sample that finished strictly above the chosen line.</li>
+      <li><strong>Normal Est. Over:</strong> Probability estimate using mean, SD, and a normal distribution curve relative to the line.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Session State &amp; Cache Debug</h2>
+    <button type="button" class="secondary" onclick="refreshDebug()">Refresh State View</button>
+    <button type="button" class="secondary" onclick="clearSession()">Clear Session State</button>
+    <pre id="debugBox"></pre>
+  </section>
+</main>
+
+<script src="js/sports-data.js"></script>
+<script>
+  function testInjuryFilter() {
+    const sample = [
+      { name: "Active Starter", status: "Questionable", games_played: 14 },
+      { name: "IR Season Ending", status: "Out For Season", games_played: 6 },
+      { name: "Zero GP Teammate", status: "Injury Reserve", games_played: 0 }
+    ];
+    const filtered = sample.filter(r => !isOutForSeasonInjury(r));
+    document.getElementById("injuryCheckOutput").innerHTML =
+      `Kept <strong>${filtered.length}</strong> of ${sample.length} sample records: ` +
+      filtered.map(r => r.name).join(", ");
+  }
+
+  function refreshDebug() {
+    const s = loadSportsSession();
+    document.getElementById("debugBox").textContent = JSON.stringify({
+      activeSport: s.activeSport || null,
+      player: s.player || null,
+      loadedGamesCount: Array.isArray(s.games) ? s.games.length : 0,
+      cachedUrlsCount: publicFetchCache.size
+    }, null, 2);
+  }
+
+  function clearSession() {
+    sessionStorage.removeItem("sportsiq_state");
+    refreshDebug();
+  }
+
+  refreshDebug();
+</script>
+</body>
+</html>
