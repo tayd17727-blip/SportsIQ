@@ -63,6 +63,52 @@
 
 <script src="js/sports-data.js"></script>
 <script>
+ let allNflPlayersCache = [];
+
+async function showFullNflList() {
+  const countEl = document.getElementById("fullNflCount");
+  const listEl = document.getElementById("fullNflList");
+  countEl.textContent = "Loading all 32 NFL team rosters...";
+  listEl.innerHTML = "";
+  allNflPlayersCache = await fetchAllNflPlayers();
+  renderFilteredNflList();
+}
+
+function renderFilteredNflList() {
+  const q = normalizeText(document.getElementById("nflFilterInput")?.value || "");
+  const countEl = document.getElementById("fullNflCount");
+  const listEl = document.getElementById("fullNflList");
+  if (!allNflPlayersCache.length) return;
+
+  const filtered = q
+    ? allNflPlayersCache.filter(p =>
+        normalizeText(p.name).includes(q) ||
+        normalizeText(p.team_name).includes(q) ||
+        normalizeText(p.position).includes(q)
+      )
+    : allNflPlayersCache;
+
+  const preview = filtered.slice(0, 100);
+  countEl.textContent = `Showing ${preview.length} of ${filtered.length} NFL players (${allNflPlayersCache.length} total across 32 teams).`;
+
+  listEl.innerHTML = "";
+  preview.forEach(p => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "secondary";
+    btn.style.display = "block";
+    btn.style.width = "100%";
+    btn.style.textAlign = "left";
+    btn.style.margin = "4px 0";
+    btn.textContent = `${p.name} — ${p.team_name} (${p.position})`;
+    btn.onclick = () => {
+      saveSportsSession({ activeSport: "nfl", player: p });
+      window.location.href = "index.html";
+    };
+    listEl.appendChild(btn);
+  });
+}
+
   function testInjuryFilter() {
     const sample = [
       { name: "Active Starter", status: "Questionable", games_played: 14 },
