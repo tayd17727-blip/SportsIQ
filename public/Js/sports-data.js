@@ -36,31 +36,42 @@ async function fetchPublicCached(url) {
 
 function flattenEspnAthletes(rawAthletes = [], visited = new WeakSet()) {
   const flat = [];
-  const walk = node => {
+  const walk = (node, inheritedPos = "") => {
     if (!node) return;
-    if (Array.isArray(node)) return node.forEach(walk);
+    if (Array.isArray(node)) {
+      node.forEach(item => walk(item, inheritedPos));
+      return;
+    }
     if (typeof node !== "object" || visited.has(node)) return;
     visited.add(node);
+
+    const groupPos = typeof node.position === "string" ? node.position : inheritedPos;
 
     if (node.athlete && typeof node.athlete === "object") {
       flat.push({
         ...node.athlete,
-        position: node.athlete.position || node.position || null
+        position: node.athlete.position || node.position || groupPos || "NFL"
       });
     }
+
     if (node.displayName || node.fullName || node.strPlayer || node.name) {
-      flat.push(node);
+      flat.push({
+        ...node,
+        position: node.position || groupPos || "NFL"
+      });
     }
 
-    ["items", "athletes", "groups", "entries", "players", "offense", "defense", "specialTeams"].forEach(k => {
-      if (Array.isArray(node[k]) || (node[k] && typeof node[k] === "object")) {
-        walk(node[k]);
+    ["items", "athletes", "groups", "entries", "players"].forEach(key => {
+      if (Array.isArray(node[key])) {
+        walk(node[key], groupPos);
       }
     });
   };
-  walk(rawAthletes);
+
+  walk(rawAthletes, "");
   return flat;
 }
+
 
 function isOutForSeasonInjury(rec) {
   if (!rec || typeof rec !== "object") return false;
