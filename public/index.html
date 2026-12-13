@@ -1064,8 +1064,15 @@ league_name: "MLB"
 }
 }
 
-const data = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "?enable=roster");
-const athletes = flattenEspnAthletes(data?.team?.athletes || []);
+let data = null;
+try{
+data = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "/roster");
+}catch{
+data = await fetchPublicCached(src.espnBase + "/teams/" + encodeURIComponent(teamId) + "?enable=roster");
+}
+
+const rawAthletes = data?.athletes || data?.team?.athletes || [];
+const athletes = flattenEspnAthletes(rawAthletes);
 return athletes
 .filter(a => a && (a.displayName || a.fullName || a.name))
 .map(a => ({
@@ -1100,7 +1107,7 @@ competitors
 });
 }
 
-async function fetchPublicPlayerBoxGames(sportKey, teamId, playerName, playerId, maxGames = 8){
+async function fetchPublicPlayerBoxGames(sportKey, teamId, playerName, playerId, maxGames = 18){
 if(!teamId) return [];
 const src = FREE_SPORT_SOURCES[sportKey] || FREE_SPORT_SOURCES.nba;
 const events = await fetchPublicScheduleEvents(sportKey, teamId);
@@ -1160,10 +1167,21 @@ const teams = await fetchPublicEspnTeams(sportKey, "");
 const exactOrPrefix = [];
 const substringMatches = [];
 const seen = new Set();
+const teamSlice = teams.slice(0, 32);
+const batchSize = 8;
 
-for(const team of teams.slice(0, 32)){
-try{
+for(let i = 0; i < teamSlice.length; i += batchSize){
+const chunk = teamSlice.slice(i, i + batchSize);
+const results = await Promise.allSettled(
+chunk.map(async team => {
 const roster = await fetchPublicRoster(sportKey, team.idTeam);
+return { team, roster };
+})
+);
+
+for(const res of results){
+if(res.status !== "fulfilled") continue;
+const { team, roster } = res.value;
 for(const p of roster){
 const pNameNorm = normalizeText(p.name);
 const pPosNorm = normalizeText(p.position);
@@ -1188,8 +1206,6 @@ substringMatches.push(item);
 }
 }
 }
-}catch{
-// Skip team error during search
 }
 }
 
@@ -2258,7 +2274,7 @@ renderPlayerButtons(cfg.players || []);
 return;
 }
 
-result.textContent = "Searching " + cfg.label + " players...";
+result.textContent = "Searching " + cfg.label + " players across all teams...";
 
 let apiPlayers = [];
 try{
@@ -2353,7 +2369,7 @@ gamesList = [];
 
 if(!Array.isArray(gamesList) || !gamesList.length){
 try{
-gamesList = await fetchPublicPlayerBoxGames(activeSport, player.team_id, player.name, player.id, 8);
+gamesList = await fetchPublicPlayerBoxGames(activeSport, player.team_id, player.name, player.id, 18);
 }catch{
 gamesList = [];
 }
