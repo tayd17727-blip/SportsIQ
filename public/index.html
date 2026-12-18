@@ -1708,3 +1708,12 @@ document.addEventListener("DOMContentLoaded", initSportsIQFull);
 initSportsIQFull();
 }
 </script>
+<script>
+function ensureOpponentOption(c,n){if(!c)return;const k=c.toLowerCase();ouOpponentFactors[k]??={name:n||k.toUpperCase(),defFactor:1,paceFactor:1,defense:5,rebounding:5};["ouOpponent","matchupOpponent"].forEach(id=>{const s=document.getElementById(id);if(s&&![...s.options].some(o=>o.value===k))s.add(new Option(ouOpponentFactors[k].name,k));});}
+const _parseEv=parseUpcomingEvent;
+parseUpcomingEvent=function(ev,team,games,teamId=""){const r=_parseEv(ev,team,games,teamId);if(r)ensureOpponentOption(r.opponentCode,ouOpponentFactors[r.opponentCode]?.name);return r;};
+</script>
+<script>
+addEventListener("error",e=>document.body.insertAdjacentHTML("afterbegin",`<pre style="background:#300;color:#fcc;padding:12px;z-index:9999;position:relative">${e.message} @ ${e.lineno}:${e.colno}</pre>`));
+</script>
+
