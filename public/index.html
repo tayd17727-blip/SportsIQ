@@ -2920,6 +2920,44 @@ document.addEventListener("DOMContentLoaded", initSportsIQFull);
 }else{
 initSportsIQFull();
 }
+<script>
+(()=>{
+const ensureOpp=(code,name)=>{
+  if(!code)return;
+  const k=String(code).toLowerCase();
+  if(!ouOpponentFactors[k])ouOpponentFactors[k]={name:name||k.toUpperCase(),defFactor:1,paceFactor:1,defense:5,rebounding:5};
+  ["ouOpponent","matchupOpponent"].forEach(id=>{
+    const s=document.getElementById(id);
+    if(s&&![...s.options].some(o=>o.value===k))s.add(new Option(ouOpponentFactors[k].name,k));
+  });
+};
+const origApply=applyUpcomingOpponentSelection;
+applyUpcomingOpponentSelection=function(code){
+  if(code&&code!=="neutral")ensureOpp(code,ouOpponentFactors[code]?.name);
+  origApply(code);
+  const m=document.getElementById("matchupOpponent");
+  if(m&&code&&code!=="neutral")m.value=code;
+};
+const origParse=parseUpcomingEvent;
+parseUpcomingEvent=function(ev,team,games){
+  const res=origParse(ev,team,games);
+  const comps=Array.isArray(ev?.competitors)?ev.competitors:[];
+  if(comps.length>=2){
+    const tNorm=normalizeText(team);
+    const mine=comps.find(c=>tNorm&&normalizeText(c.team?.displayName||c.team?.name||"").includes(tNorm));
+    const opp=mine?comps.find(c=>c!==mine):comps[1];
+    const abbr=String(opp?.team?.abbreviation||"").toLowerCase();
+    if(abbr){
+      ensureOpp(abbr,opp.team?.displayName||abbr.toUpperCase());
+      const venue=mine?.homeAway==="home"?"home":"away";
+      return{opponentCode:abbr,venue,rest:inferRestFromDates(games,ev.dateEvent||ev.date||""),gameLabel:(venue==="away"?"@ ":"vs. ")+(opp.team?.displayName||abbr.toUpperCase()),source:"espn-competitors"};
+    }
+  }
+  if(res?.opponentCode)ensureOpp(res.opponentCode,ouOpponentFactors[res.opponentCode]?.name);
+  return res;
+};
+})();
+</script>
 </script>
 <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
 <script>eruda.init();</script>
